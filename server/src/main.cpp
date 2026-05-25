@@ -5,6 +5,7 @@
 ** Entry point
 */
 
+#include "../include/ArgsParse.hpp"
 #include <iostream>
 
 static void usage(const char *bin)
@@ -21,6 +22,12 @@ int main(int argc, char **argv)
             usage(argv[0]);
             return 0;
         }
+    }
+    Config config = parseArgs(argc, argv);
+    if (VerifConfig(config) == -1) {
+        std::cerr << "Error: Invalid configuration\n";
+        usage(argv[0]);
+        return 84;
     }
     return 0;
 }
