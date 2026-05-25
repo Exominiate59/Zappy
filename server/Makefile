@@ -10,7 +10,8 @@ NAME	= zappy_server
 CXX		= g++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++17
 
-SRC		= src/main.cpp
+SRC		= src/main.cpp \
+		src/ArgsParse.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
