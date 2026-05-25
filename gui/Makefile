@@ -1,31 +1,35 @@
 ##
-## EPITECH PROJECT, 2024
+## EPITECH PROJECT, 2025
 ## Zappy GUI
 ## File description:
-## Makefile — SFML 3.x (Homebrew)
+## Makefile
 ##
 
 NAME	= zappy_gui
 
 CXX		= g++
-CXXFLAGS = -Wall -Wextra -Werror -std=c++17 \
-		   -I./include \
-		   -I/opt/homebrew/include
+SFML_CFLAGS	= $(shell pkg-config --cflags sfml-graphics sfml-window sfml-system sfml-network 2>/dev/null || echo "-I/opt/homebrew/include")
+SFML_LIBS	= $(shell pkg-config --libs sfml-graphics sfml-window sfml-system sfml-network 2>/dev/null || echo "-L/opt/homebrew/lib -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network")
 
-LDFLAGS	= -L/opt/homebrew/lib \
-		  -lsfml-graphics -lsfml-window -lsfml-system -lsfml-network
+CXXFLAGS = -Wall -Wextra -Werror -std=c++17 -I./include $(SFML_CFLAGS)
+LDFLAGS	= $(SFML_LIBS)
 
-SRC		=
+SRC		= src/main.cpp \
+		  src/Parser.cpp \
+		  src/Map.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
-all:
-	@echo "GUI: nothing to build yet"
+all: $(NAME)
+
+$(NAME): $(OBJ)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
 clean:
+	$(RM) $(OBJ)
 
 fclean: clean
-	$(RM) zappy_gui
+	$(RM) $(NAME)
 
 re: fclean all
 
