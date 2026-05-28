@@ -92,6 +92,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         readServer(socket, parser, state);
         window.clear(sf::Color(20, 20, 20));
         drawMap(window, state);
+        drawEggs(window, state);
         drawPlayers(window, state);
         window.display();
     }

@@ -52,6 +52,29 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
     }
 }
 
+void drawEggs(sf::RenderWindow &window, const GameState &state)
+{
+    if (state.width == 0 || state.height == 0)
+        return;
+
+    const float tileW  = static_cast<float>(window.getSize().x) / state.width;
+    const float tileH  = static_cast<float>(window.getSize().y) / state.height;
+    const float radius = std::min(tileW, tileH) / 5.f;
+
+    for (const auto &[id, egg] : state.eggs) {
+        const float cx = egg.x * tileW + tileW / 2.f;
+        const float cy = egg.y * tileH + tileH / 2.f;
+
+        sf::CircleShape shape(radius, 8);
+        shape.setFillColor(sf::Color(240, 230, 180));
+        shape.setOutlineThickness(1.5f);
+        shape.setOutlineColor(sf::Color(180, 160, 80));
+        shape.setOrigin(sf::Vector2f(radius, radius));
+        shape.setPosition(sf::Vector2f(cx, cy));
+        window.draw(shape);
+    }
+}
+
 void drawPlayers(sf::RenderWindow &window, const GameState &state)
 {
     if (state.width == 0 || state.height == 0)
