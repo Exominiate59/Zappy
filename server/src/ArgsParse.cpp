@@ -33,8 +33,21 @@ Config parseArgs(int argc, char **argv)
 
 int VerifConfig(const Config &config)
 {
-    if (config.port == 0 || config.width == 0 || config.height == 0 ||
-        config.teamNames.empty() || config.clientsNb == 0 || config.freq == 0) {
+    if (config.port < 1024 || config.port > 49151) {
+        std::cout << "Value must be between 1024 and 65535\n";
+        return -1;
+    }
+    if (config.width < 10 || config.width > 1000
+        || config.height < 10 || config.height > 1000) {
+        std::cout << "Error: Invalid width/height\n";
+        return -1;
+    }
+    if (config.teamNames.size() > 4) {
+        std::cout << "Error: Invalid team names\n";
+        return -1;
+    }
+    if (config.clientsNb < 1 || config.freq < 1) {
+        std::cout << "Error: Invalid clients number or frequency\n";
         return -1;
     }
     return 0;
