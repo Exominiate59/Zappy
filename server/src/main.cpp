@@ -25,7 +25,6 @@ int main(int argc, char **argv)
     }
     Config config = parseArgs(argc, argv);
     if (VerifConfig(config) == -1) {
-        std::cerr << "Error: Invalid configuration\n";
         usage(argv[0]);
         return 84;
     }
