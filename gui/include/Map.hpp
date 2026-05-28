@@ -11,4 +11,5 @@
 #include "GameState.hpp"
 
 void drawMap(sf::RenderWindow &window, const GameState &state);
+void drawEggs(sf::RenderWindow &window, const GameState &state);
 void drawPlayers(sf::RenderWindow &window, const GameState &state);
