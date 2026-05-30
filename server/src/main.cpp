@@ -6,6 +6,7 @@
 */
 
 #include "../include/ArgsParse.hpp"
+#include "../include/Server.hpp"
 #include <iostream>
 
 static void usage(const char *bin)
@@ -28,5 +29,7 @@ int main(int argc, char **argv)
         usage(argv[0]);
         return 84;
     }
+    Server server(config);
+    server.run();
     return 0;
 }
