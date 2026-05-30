@@ -8,21 +8,24 @@
 #pragma once
 
 #include <vector>
+#include <poll.h>
 #include "Config.hpp"
+#include "Client.hpp"
 
 class Server {
-public:
-    explicit Server(const Config &config);
-    ~Server();
+    public:
+        explicit Server(const Config &config);
+        ~Server();
+        void run();
 
-    void run();
+    private:
+        void _initSocket();
+        void _acceptClient();
+        void _removeClient(size_t index);
+        void _handleClient(size_t index);
 
-private:
-    void    _initSocket();
-    void    _acceptClient();
-    void    _removeClient(int fd);
-
-    Config              _config;
-    int                 _serverFd;
-    std::vector<int>    _clients;
+        Config _config;
+        int _serverFd;
+        std::vector<struct pollfd> _fds;
+        std::vector<ClientInfo> _clients;
 };
