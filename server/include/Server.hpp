@@ -8,7 +8,17 @@
 #pragma once
 
 #include <vector>
+#include <string>
 #include "Config.hpp"
+#include "Map.hpp"
+
+enum class ClientType { UNKNOWN, GUI, AI };
+
+struct Client {
+    int         fd;
+    ClientType  type;
+    std::string buf;
+};
 
 class Server {
 public:
@@ -18,11 +28,13 @@ public:
     void run();
 
 private:
-    void    _initSocket();
-    void    _acceptClient();
-    void    _removeClient(int fd);
+    void _initSocket();
+    void _acceptClient();
+    void _removeClient(int fd);
+    void _handleData(Client &client);
 
     Config              _config;
+    Map                 _map;
     int                 _serverFd;
-    std::vector<int>    _clients;
+    std::vector<Client> _clients;
 };

@@ -13,15 +13,17 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include "../include/Server.hpp"
+#include "../include/Protocol.hpp"
 
-Server::Server(const Config &config) : _config(config), _serverFd(-1)
+Server::Server(const Config &config)
+    : _config(config), _map(config.width, config.height), _serverFd(-1)
 {
 }
 
 Server::~Server()
 {
-    for (int fd : _clients)
-        close(fd);
+    for (auto &c : _clients)
+        close(c.fd);
     if (_serverFd != -1)
         close(_serverFd);
 }
@@ -42,7 +44,6 @@ void Server::_initSocket()
 
     if (bind(_serverFd, (sockaddr *)&addr, sizeof(addr)) < 0)
         throw std::runtime_error("bind() failed");
-
     if (listen(_serverFd, 10) < 0)
         throw std::runtime_error("listen() failed");
 
@@ -58,16 +59,42 @@ void Server::_acceptClient()
     if (clientFd < 0)
         return;
 
-    _clients.push_back(clientFd);
-    std::cout << "New client connected: fd=" << clientFd
+    _clients.push_back({clientFd, ClientType::UNKNOWN, ""});
+    sendWelcome(clientFd);
+    std::cout << "New client: fd=" << clientFd
               << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
 }
 
 void Server::_removeClient(int fd)
 {
     close(fd);
-    _clients.erase(std::remove(_clients.begin(), _clients.end(), fd), _clients.end());
+    _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
+        [fd](const Client &c) { return c.fd == fd; }), _clients.end());
     std::cout << "Client disconnected: fd=" << fd << "\n";
+}
+
+void Server::_handleData(Client &client)
+{
+    char buf[4096];
+    int  n = recv(client.fd, buf, sizeof(buf) - 1, 0);
+    if (n <= 0) {
+        _removeClient(client.fd);
+        return;
+    }
+    buf[n] = '\0';
+    client.buf += buf;
+
+    std::size_t pos;
+    while ((pos = client.buf.find('\n')) != std::string::npos) {
+        std::string line = client.buf.substr(0, pos);
+        client.buf.erase(0, pos + 1);
+        if (line.empty())
+            continue;
+        if (client.type == ClientType::UNKNOWN)
+            handleHandshake(client, line, _config, _map);
+        else
+            std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+    }
 }
 
 void Server::run()
@@ -80,10 +107,10 @@ void Server::run()
         FD_SET(_serverFd, &readFds);
 
         int maxFd = _serverFd;
-        for (int fd : _clients) {
-            FD_SET(fd, &readFds);
-            if (fd > maxFd)
-                maxFd = fd;
+        for (auto &c : _clients) {
+            FD_SET(c.fd, &readFds);
+            if (c.fd > maxFd)
+                maxFd = c.fd;
         }
 
         int ready = select(maxFd + 1, &readFds, nullptr, nullptr, nullptr);
@@ -94,17 +121,8 @@ void Server::run()
             _acceptClient();
 
         for (int i = (int)_clients.size() - 1; i >= 0; i--) {
-            int fd = _clients[i];
-            if (!FD_ISSET(fd, &readFds))
-                continue;
-            char buf[4096];
-            int n = recv(fd, buf, sizeof(buf) - 1, 0);
-            if (n <= 0) {
-                _removeClient(fd);
-            } else {
-                buf[n] = '\0';
-                std::cout << "fd=" << fd << " received: " << buf;
-            }
+            if (FD_ISSET(_clients[i].fd, &readFds))
+                _handleData(_clients[i]);
         }
     }
 }
