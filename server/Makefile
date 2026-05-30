@@ -11,7 +11,8 @@ CXX		= g++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++17
 
 SRC		= src/main.cpp \
-		src/ArgsParse.cpp
+		src/ArgsParse.cpp \
+		src/Server.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
