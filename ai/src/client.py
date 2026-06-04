@@ -24,22 +24,18 @@ class Client:
         self.host = host
         self.sock = None
         self.player = None
+        self.brain = None
         self._buf = LineBuffer()
         self._pending = 0
         self._alive = True
         self._line_queue = []
-
-    # ------------------------------------------------------------------ #
-    #  Connection & handshake                                              #
-    # ------------------------------------------------------------------ #
 
     def connect(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((self.host, self.port))
 
     def _recv_line_blocking(self):
-        """Read bytes until a full line is available (used only during handshake).
-        Handles the case where recv returns multiple lines at once."""
+        # Handles the case where recv returns multiple lines at once
         if self._line_queue:
             return self._line_queue.pop(0)
         while True:
@@ -68,10 +64,6 @@ class Client:
         self.sock.setblocking(False)
         print(f"Connected — team={self.team} slot={slot} world={width}x{height}")
 
-    # ------------------------------------------------------------------ #
-    #  Send                                                                #
-    # ------------------------------------------------------------------ #
-
     def _send_raw(self, data):
         self.sock.sendall(data.encode())
 
@@ -82,39 +74,25 @@ class Client:
         self._pending += 1
         return True
 
-    # ------------------------------------------------------------------ #
-    #  Receive & dispatch                                                  #
-    # ------------------------------------------------------------------ #
-
     def _handle_message(self, msg):
         if msg.type == MessageType.DEAD:
             print("dead", file=sys.stderr)
             self._alive = False
             return
 
-        if msg.type == MessageType.EJECT:
+        if msg.type in (MessageType.EJECT, MessageType.BROADCAST):
             return
 
-        if msg.type == MessageType.BROADCAST:
-            return
-
-        # Every other message is a response to a queued command
         self._pending = max(0, self._pending - 1)
 
         if msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
             self.brain.on_look()
-
         elif msg.type == MessageType.INVENTORY:
             self.player.update_inventory(msg.data["tiles"])
-
         elif msg.type == MessageType.CURRENT_LEVEL:
             self.player.level = msg.data["level"]
             print(f"Level up! Now level {self.player.level}")
-
-    # ------------------------------------------------------------------ #
-    #  Main loop                                                           #
-    # ------------------------------------------------------------------ #
 
     def run(self):
         self.connect()
@@ -135,8 +113,7 @@ class Client:
                 if not data:
                     break
                 for line in self._buf.feed(data):
-                    msg = parse_line(line)
-                    self._handle_message(msg)
+                    self._handle_message(parse_line(line))
 
             self._think()
 
