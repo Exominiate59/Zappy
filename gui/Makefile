@@ -16,7 +16,9 @@ LDFLAGS	= $(SFML_LIBS)
 
 SRC		= src/main.cpp \
 		  src/Parser.cpp \
-		  src/Map.cpp
+		  src/Map.cpp \
+		  src/Player.cpp \
+		  src/Eggs.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
