@@ -17,64 +17,43 @@ class State(Enum):
     SURVIVE = auto()
     EXPLORE = auto()
     COLLECT = auto()
-
-
-def _look_tile_count(level):
-    """Total number of tiles visible at a given level."""
-    total = 1
-    for i in range(1, level + 1):
-        total += 2 * i + 1
-    return total
+    ELEVATE = auto()
 
 
 def _navigate_to_tile(tile_index, level):
-    """Return the sequence of moves to reach a tile from Look result.
-
-    Tiles are numbered left-to-right, row-by-row:
-      - tile 0: current tile
-      - row 1: tiles 1 .. 3  (3 tiles wide at level 1)
-      - row 2: tiles 4 .. 8  (5 tiles wide at level 2)
-      - row N: (2N+1) tiles wide
-
-    Returns a list of commands (Forward / Left / Right).
-    """
+    # Tiles are numbered left-to-right, row-by-row.
+    # Row N has (2N+1) tiles; center of row N is at offset 0.
     if tile_index == 0:
         return []
 
-    # Find which row and column the tile belongs to
     idx = tile_index
     row = 0
+    col = 0
     while idx > 0:
         row += 1
         row_width = 2 * row + 1
         if idx <= row_width:
-            col = idx - 1  # 0-indexed column within the row
+            col = idx - 1
             break
         idx -= row_width
 
-    center = row  # center column index within the row
-    offset = col - center  # negative = left, positive = right, 0 = straight
+    offset = col - row  # negative = left, 0 = straight, positive = right
 
     moves = []
     if offset < 0:
         moves.append("Left")
-        for _ in range(abs(offset)):
-            moves.append("Forward")
+        moves.extend(["Forward"] * abs(offset))
     elif offset > 0:
         moves.append("Right")
-        for _ in range(offset):
-            moves.append("Forward")
+        moves.extend(["Forward"] * offset)
     else:
-        for _ in range(row):
-            moves.append("Forward")
+        moves.extend(["Forward"] * row)
     return moves
 
 
-def _find_resource_in_tiles(tiles, resource):
-    """Return the index of the first tile containing the resource, or -1."""
+def _find_resource(tiles, resource):
     for i, tile in enumerate(tiles):
-        items = tile.split()
-        if resource in items:
+        if resource in tile.split():
             return i
     return -1
 
@@ -87,24 +66,15 @@ class Brain:
         self._steps_since_look = 0
         self._look_ready = False
 
-    # ------------------------------------------------------------------ #
-    #  Called by client when a server message arrives                      #
-    # ------------------------------------------------------------------ #
-
     def on_look(self):
         self._look_ready = True
-
-    # ------------------------------------------------------------------ #
-    #  Main tick — called every loop iteration                             #
-    # ------------------------------------------------------------------ #
 
     def tick(self, send_fn, pending):
         self._update_state()
 
         if self._action_queue:
             if pending < 3:
-                cmd = self._action_queue.pop(0)
-                send_fn(cmd)
+                send_fn(self._action_queue.pop(0))
             return
 
         if self.state == State.SURVIVE:
@@ -113,10 +83,8 @@ class Brain:
             self._explore(send_fn, pending)
         elif self.state == State.COLLECT:
             self._collect(send_fn, pending)
-
-    # ------------------------------------------------------------------ #
-    #  State transitions                                                   #
-    # ------------------------------------------------------------------ #
+        elif self.state == State.ELEVATE:
+            self._elevate(pending)
 
     def _update_state(self):
         food = self.player.inventory.get("food", 0)
@@ -124,76 +92,76 @@ class Brain:
             self.state = State.SURVIVE
         elif self.state == State.SURVIVE and food >= FOOD_SAFE:
             self.state = State.EXPLORE
-
-    # ------------------------------------------------------------------ #
-    #  SURVIVE — find food, eat it                                         #
-    # ------------------------------------------------------------------ #
+        elif self.state == State.EXPLORE:
+            if not self.player.missing_for_elevation():
+                self.state = State.ELEVATE
+            elif self._look_ready:
+                missing = self.player.missing_for_elevation()
+                for resource in missing:
+                    if _find_resource(self.player.last_look, resource) >= 0:
+                        self.state = State.COLLECT
+                        break
 
     def _survive(self, send_fn, pending):
         if self._look_ready:
             self._look_ready = False
-            food_idx = _find_resource_in_tiles(self.player.last_look, "food")
-            if food_idx == 0:
+            idx = _find_resource(self.player.last_look, "food")
+            if idx == 0:
                 self._action_queue.append("Take food")
                 return
-            if food_idx > 0:
-                moves = _navigate_to_tile(food_idx, self.player.level)
-                self._action_queue.extend(moves)
+            if idx > 0:
+                self._action_queue.extend(_navigate_to_tile(idx, self.player.level))
                 self._action_queue.append("Take food")
                 return
-
-        self._request_look_or_wander(send_fn, pending)
-
-    # ------------------------------------------------------------------ #
-    #  EXPLORE — wander, scan regularly                                    #
-    # ------------------------------------------------------------------ #
+        self._scan_or_wander(send_fn, pending)
 
     def _explore(self, send_fn, pending):
         if pending > 0:
             return
-
         self._steps_since_look += 1
         if self._steps_since_look >= LOOK_INTERVAL:
             self._steps_since_look = 0
             send_fn("Look")
             send_fn("Inventory")
             return
-
-        move = random.choice(["Forward", "Forward", "Forward", "Left", "Right"])
-        send_fn(move)
-
-    # ------------------------------------------------------------------ #
-    #  COLLECT — gather resources for next elevation                       #
-    # ------------------------------------------------------------------ #
+        send_fn(random.choice(["Forward", "Forward", "Forward", "Left", "Right"]))
 
     def _collect(self, send_fn, pending):
         if self._look_ready:
             self._look_ready = False
             missing = self.player.missing_for_elevation()
             if not missing:
-                self.state = State.EXPLORE
+                self.state = State.ELEVATE
                 return
             for resource in missing:
-                idx = _find_resource_in_tiles(self.player.last_look, resource)
+                idx = _find_resource(self.player.last_look, resource)
                 if idx == 0:
                     self._action_queue.append(f"Take {resource}")
                     return
                 if idx > 0:
-                    moves = _navigate_to_tile(idx, self.player.level)
-                    self._action_queue.extend(moves)
+                    self._action_queue.extend(_navigate_to_tile(idx, self.player.level))
                     self._action_queue.append(f"Take {resource}")
                     return
+            self.state = State.EXPLORE
+        self._scan_or_wander(send_fn, pending)
 
-        self._request_look_or_wander(send_fn, pending)
+    def _elevate(self, pending):
+        if self.player.missing_for_elevation():
+            self.state = State.COLLECT
+            return
+        if pending == 0:
+            # Drop resources needed on current tile, then incant
+            req = self.player.elevation_requirements()
+            for resource, count in req.items():
+                if resource == "players":
+                    continue
+                for _ in range(count):
+                    self._action_queue.append(f"Set {resource}")
+            self._action_queue.append("Incantation")
 
-    # ------------------------------------------------------------------ #
-    #  Helpers                                                             #
-    # ------------------------------------------------------------------ #
-
-    def _request_look_or_wander(self, send_fn, pending):
+    def _scan_or_wander(self, send_fn, pending):
         if pending == 0:
             self._steps_since_look = 0
             send_fn("Look")
             return
-        move = random.choice(["Forward", "Forward", "Left", "Right"])
-        send_fn(move)
+        send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))
