@@ -11,6 +11,7 @@ import select
 
 from protocol import LineBuffer, parse_line, MessageType
 from player import Player
+from brain import Brain
 
 MAX_PENDING_COMMANDS = 10
 RECV_SIZE = 4096
@@ -63,6 +64,7 @@ class Client:
         width, height = map(int, world_line.strip().split())
 
         self.player = Player(self.team, width, height, slot)
+        self.brain = Brain(self.player)
         self.sock.setblocking(False)
         print(f"Connected — team={self.team} slot={slot} world={width}x{height}")
 
@@ -101,6 +103,7 @@ class Client:
 
         if msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
+            self.brain.on_look()
 
         elif msg.type == MessageType.INVENTORY:
             self.player.update_inventory(msg.data["tiles"])
@@ -140,6 +143,4 @@ class Client:
         self.sock.close()
 
     def _think(self):
-        """Placeholder — brain will be wired here in later steps."""
-        if self._pending == 0:
-            self.send_command("Inventory")
+        self.brain.tick(self.send_command, self._pending)
