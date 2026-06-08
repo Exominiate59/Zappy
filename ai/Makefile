@@ -7,8 +7,13 @@
 
 NAME	= zappy_ai
 
-all:
-	@echo "AI: nothing to build yet"
+SRC_DIR	= src
+
+all: $(NAME)
+
+$(NAME):
+	@printf '#!/usr/bin/env python3\nimport sys, os\nsys.path.insert(0, os.path.join(os.path.dirname(__file__), "$(SRC_DIR)"))\nfrom main import main\nmain()\n' > $(NAME)
+	@chmod +x $(NAME)
 
 clean:
 
