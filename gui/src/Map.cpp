@@ -52,60 +52,6 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
     }
 }
 
-void drawEggs(sf::RenderWindow &window, const GameState &state)
-{
-    if (state.width == 0 || state.height == 0)
-        return;
-
-    const float tileW  = static_cast<float>(window.getSize().x) / state.width;
-    const float tileH  = static_cast<float>(window.getSize().y) / state.height;
-    const float radius = std::min(tileW, tileH) / 5.f;
-
-    for (const auto &[id, egg] : state.eggs) {
-        const float cx = egg.x * tileW + tileW / 2.f;
-        const float cy = egg.y * tileH + tileH / 2.f;
-
-        sf::CircleShape shape(radius, 8);
-        shape.setFillColor(sf::Color(240, 230, 180));
-        shape.setOutlineThickness(1.5f);
-        shape.setOutlineColor(sf::Color(180, 160, 80));
-        shape.setOrigin(sf::Vector2f(radius, radius));
-        shape.setPosition(sf::Vector2f(cx, cy));
-        window.draw(shape);
-    }
-}
-
-void drawPlayers(sf::RenderWindow &window, const GameState &state)
-{
-    if (state.width == 0 || state.height == 0)
-        return;
-
-    const float tileW = static_cast<float>(window.getSize().x) / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
-    const float radius = std::min(tileW, tileH) / 3.f;
-
-    for (const auto &[id, player] : state.players) {
-        const float cx = player.x * tileW + tileW / 2.f;
-        const float cy = player.y * tileH + tileH / 2.f;
-
-        sf::Color color = sf::Color(200, 200, 200);
-        for (std::size_t i = 0; i < state.teams.size(); i++) {
-            if (state.teams[i] == player.team) {
-                color = TEAM_COLORS[i % TEAM_COLORS.size()];
-                break;
-            }
-        }
-
-        sf::CircleShape circle(radius);
-        circle.setFillColor(color);
-        circle.setOutlineThickness(2.f);
-        circle.setOutlineColor(sf::Color::White);
-        circle.setOrigin(sf::Vector2f(radius, radius));
-        circle.setPosition(sf::Vector2f(cx, cy));
-        window.draw(circle);
-    }
-}
-
 void drawMap(sf::RenderWindow &window, const GameState &state)
 {
     if (state.width == 0 || state.height == 0)
