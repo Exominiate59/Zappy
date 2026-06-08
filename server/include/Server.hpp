@@ -1,0 +1,40 @@
+/*
+** EPITECH PROJECT, 2025
+** G-YEP-400-LIL-4-1-zappy-1
+** File description:
+** Server.hpp
+*/
+
+#pragma once
+
+#include <vector>
+#include <string>
+#include "Config.hpp"
+#include "Map.hpp"
+
+enum class ClientType { UNKNOWN, GUI, AI };
+
+struct Client {
+    int         fd;
+    ClientType  type;
+    std::string buf;
+};
+
+class Server {
+public:
+    explicit Server(const Config &config);
+    ~Server();
+
+    void run();
+
+private:
+    void _initSocket();
+    void _acceptClient();
+    void _removeClient(int fd);
+    void _handleData(Client &client);
+
+    Config              _config;
+    Map                 _map;
+    int                 _serverFd;
+    std::vector<Client> _clients;
+};
