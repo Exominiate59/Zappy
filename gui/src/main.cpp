@@ -13,8 +13,6 @@
 #include "GameState.hpp"
 #include "Parser.hpp"
 #include "Map.hpp"
-#include "Eggs.hpp"
-#include "Player.hpp"
 
 static void usage(const char *bin)
 {
@@ -86,10 +84,6 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     GameState state;
     Parser parser;
 
-    sf::Font font;
-    if (!font.openFromFile("/System/Library/Fonts/Helvetica.ttc"))
-        (void)font.openFromFile("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
-
     while (window.isOpen()) {
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
@@ -100,7 +94,6 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawMap(window, state);
         drawEggs(window, state);
         drawPlayers(window, state);
-        drawLevelPlayers(window, state, font);
         window.display();
     }
 }
