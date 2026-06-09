@@ -12,6 +12,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <poll.h>
 #include "../include/Server.hpp"
 #include "../include/Protocol.hpp"
 
@@ -102,26 +103,20 @@ void Server::run()
     _initSocket();
 
     while (true) {
-        fd_set readFds;
-        FD_ZERO(&readFds);
-        FD_SET(_serverFd, &readFds);
+        std::vector<struct pollfd> fds;
+        fds.push_back({_serverFd, POLLIN, 0});
+        for (auto &client : _clients)
+            fds.push_back({client.fd, POLLIN, 0});
 
-        int maxFd = _serverFd;
-        for (auto &c : _clients) {
-            FD_SET(c.fd, &readFds);
-            if (c.fd > maxFd)
-                maxFd = c.fd;
-        }
-
-        int ready = select(maxFd + 1, &readFds, nullptr, nullptr, nullptr);
+        int ready = poll(fds.data(), fds.size(), -1);
         if (ready < 0)
             break;
 
-        if (FD_ISSET(_serverFd, &readFds))
+        if (fds[0].revents & POLLIN)
             _acceptClient();
 
         for (int i = (int)_clients.size() - 1; i >= 0; i--) {
-            if (FD_ISSET(_clients[i].fd, &readFds))
+            if (fds[i + 1].revents & POLLIN)
                 _handleData(_clients[i]);
         }
     }
