@@ -54,23 +54,24 @@ void sendAiHandshake(int fd, const Config &config)
         + std::to_string(config.height) + "\n");
 }
 
-void handleHandshake(Client &client, const std::string &line,
+bool handleHandshake(Client &client, const std::string &line,
     const Config &config, Map &map)
 {
     if (line == "GRAPHIC") {
         client.type = ClientType::GUI;
         std::cout << "fd=" << client.fd << " identified as GUI\n";
         sendGui(client, config, map);
-        return;
+        return true;
     }
     for (const auto &team : config.teamNames) {
         if (line == team) {
             client.type = ClientType::AI;
             std::cout << "fd=" << client.fd << " identified as AI (team=" << team << ")\n";
             sendAiHandshake(client.fd, config);
-            return;
+            return true;
         }
     }
     std::cout << "fd=" << client.fd << " unknown handshake: " << line << "\n";
     sendRaw(client.fd, "ko\n");
+    return false;
 }

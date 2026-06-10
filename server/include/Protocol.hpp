@@ -17,5 +17,5 @@ void sendRaw(int fd, const std::string &msg);
 void sendWelcome(int fd);
 void sendGui(Client &client, const Config &config, Map &map);
 void sendAiHandshake(int fd, const Config &config);
-void handleHandshake(Client &client, const std::string &line,
+bool handleHandshake(Client &client, const std::string &line,
     const Config &config, Map &map);
