@@ -85,14 +85,23 @@ void Server::_handleData(Client &client)
     buf[n] = '\0';
     client.buf += buf;
 
+    if (client.buf.size() > 4096) {
+        _removeClient(client.fd);
+        return;
+    }
+
     std::size_t pos;
     while ((pos = client.buf.find('\n')) != std::string::npos) {
         std::string line = client.buf.substr(0, pos);
         client.buf.erase(0, pos + 1);
         if (line.empty())
             continue;
-        if (client.type == ClientType::UNKNOWN)
-            handleHandshake(client, line, _config, _map);
+        if (client.type == ClientType::UNKNOWN) {
+            if (!handleHandshake(client, line, _config, _map)) {
+                _removeClient(client.fd);
+                return;
+            }
+        }
         else
             std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }
