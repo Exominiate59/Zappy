@@ -74,6 +74,28 @@ void Server::_removeClient(int fd)
     std::cout << "Client disconnected: fd=" << fd << "\n";
 }
 
+void Server::_playerSpawn(Client &client, const std::string &line)
+{
+    Player p;
+    p.id = ++id;
+    p.fd = client.fd;
+    p.x = rand() % _config.width;
+    p.y = rand() % _config.height;
+    p.orientation = static_cast<Orientation>(rand() % 4 + 1);
+    p.level = 1;
+    p.teamName = line;
+    _players.push_back(p);
+    std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
+        << " team=" << p.teamName << "\n";
+    for (auto &c : _clients) {
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pnw #" + std::to_string(p.id) + " "
+            + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+            + std::to_string(p.orientation) + " " + std::to_string(p.level)
+            + " " + p.teamName + "\n");
+    }
+}
+
 void Server::_handleData(Client &client)
 {
     char buf[4096];
@@ -101,9 +123,16 @@ void Server::_handleData(Client &client)
                 _removeClient(client.fd);
                 return;
             }
+            if (client.type == ClientType::AI)
+                _playerSpawn(client, line);
         }
-        else
+        else {
+            if (line.size() > 1024) {
+                _removeClient(client.fd);
+                return;
+            }
             std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+        }
     }
 }
 
