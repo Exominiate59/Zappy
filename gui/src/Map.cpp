@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include "Map.hpp"
+#include "Layout.hpp"
 
 static void drawResources(sf::RenderWindow &window, const Tile &tile,
     float tileX, float tileY, float tileW, float tileH)
@@ -47,7 +48,8 @@ void drawMap(sf::RenderWindow &window, const GameState &state)
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float tileW = static_cast<float>(window.getSize().x) / state.width;
+    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW = mapW / state.width;
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
 
     for (int y = 0; y < state.height; y++) {
