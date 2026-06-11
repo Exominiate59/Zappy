@@ -14,7 +14,6 @@
 #include "Parser.hpp"
 #include "Map.hpp"
 #include "Player.hpp"
-#include "Eggs.hpp"
 
 static void usage(const char *bin)
 {
@@ -99,6 +98,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawEggs(window, state);
         drawPlayers(window, state);
         drawLevelPlayers(window, state, font);
+        drawTeams(window, state, font);
         window.display();
     }
 }
