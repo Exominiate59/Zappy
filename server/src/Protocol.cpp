@@ -75,3 +75,67 @@ bool handleHandshake(Client &client, const std::string &line,
     sendRaw(client.fd, "ko\n");
     return false;
 }
+
+void sendPnw(const Player &p, std::vector<Client> &clients)
+{
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pnw #" + std::to_string(p.id) + " "
+                + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+                + std::to_string(p.orientation) + " " + std::to_string(p.level)
+                + " " + p.teamName + "\n");
+    }
+}
+
+static Player* findPlayer(int id, std::vector<Player> &players)
+{
+    for (auto &p : players) {
+        if (p.id == id)
+            return &p;
+    }
+    return nullptr;
+}
+
+void sendPpo(int fd, const Player &p)
+{
+    sendRaw(fd, "ppo #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.orientation) + "\n");
+}
+
+void sendPlv(int fd, const Player &p)
+{
+    sendRaw(fd, "plv #" + std::to_string(p.id) + " "
+        + std::to_string(p.level) + "\n");
+}
+
+void sendPin(int fd, const Player &p)
+{
+    sendRaw(fd, "pin #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.inventory.food) + " "
+        + std::to_string(p.inventory.linemate) + " "
+        + std::to_string(p.inventory.deraumere) + " "
+        + std::to_string(p.inventory.sibur) + " "
+        + std::to_string(p.inventory.mendiane) + " "
+        + std::to_string(p.inventory.phiras) + " "
+        + std::to_string(p.inventory.thystame) + "\n");
+}
+
+void handleGuiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players)
+{
+    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
+        && line.substr(0, 4) != "pin ")
+        return;
+    int id = std::stoi(line.substr(5));
+    Player *p = findPlayer(id, players);
+    if (!p)
+        return;
+    if (line.substr(0, 4) == "ppo ")
+        sendPpo(client.fd, *p);
+    else if (line.substr(0, 4) == "plv ")
+        sendPlv(client.fd, *p);
+    else if (line.substr(0, 4) == "pin ")
+        sendPin(client.fd, *p);
+}

@@ -8,8 +8,10 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include "Config.hpp"
 #include "Map.hpp"
+#include "Player.hpp"
 
 struct Client;
 
@@ -19,3 +21,9 @@ void sendGui(Client &client, const Config &config, Map &map);
 void sendAiHandshake(int fd, const Config &config);
 bool handleHandshake(Client &client, const std::string &line,
     const Config &config, Map &map);
+void sendPnw(const Player &p, std::vector<Client> &clients);
+void sendPpo(int fd, const Player &p);
+void sendPlv(int fd, const Player &p);
+void sendPin(int fd, const Player &p);
+void handleGuiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players);
