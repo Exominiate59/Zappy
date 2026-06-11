@@ -18,6 +18,7 @@
 #include "Eggs.hpp"
 #include "Team.hpp"
 #include "Timer.hpp"
+#include "Frequency.hpp"
 
 static void usage(const char *bin)
 {
@@ -67,6 +68,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawLevelPlayers(window, state, font);
         drawTeams(window, state, font);
         drawTimer(window, font, clock.getElapsedTime().asSeconds());
+        drawFrequency(window, font, state);
         window.display();
     }
 }
