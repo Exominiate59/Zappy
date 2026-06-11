@@ -40,7 +40,12 @@ void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state)
 {
     char data[4096];
     std::size_t recv = 0;
+    sf::Socket::Status status;
 
-    if (socket.receive(data, sizeof(data) - 1, recv) == sf::Socket::Status::Done)
-        parser.feed(std::string(data, recv), state);
+    do {
+        recv = 0;
+        status = socket.receive(data, sizeof(data), recv);
+        if (status == sf::Socket::Status::Done && recv > 0)
+            parser.feed(std::string(data, recv), state);
+    } while (status == sf::Socket::Status::Done);
 }

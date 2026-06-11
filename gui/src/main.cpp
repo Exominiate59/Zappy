@@ -17,6 +17,7 @@
 #include "Player.hpp"
 #include "Eggs.hpp"
 #include "Team.hpp"
+#include "Timer.hpp"
 
 static void usage(const char *bin)
 {
@@ -50,6 +51,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     GameState state;
     Parser parser;
     sf::Font font;
+    sf::Clock clock;
     (void)font.openFromFile(FONT_PATH);
 
     while (window.isOpen()) {
@@ -64,6 +66,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawPlayers(window, state);
         drawLevelPlayers(window, state, font);
         drawTeams(window, state, font);
+        drawTimer(window, font, clock.getElapsedTime().asSeconds());
         window.display();
     }
 }
