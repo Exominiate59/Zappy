@@ -44,5 +44,5 @@ class Server {
         int _serverFd;
         std::vector<Client> _clients;
         std::vector<Player> _players;
-        int id = 0;
+        int _nextId = 0;
 };

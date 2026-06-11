@@ -77,7 +77,7 @@ void Server::_removeClient(int fd)
 void Server::_playerSpawn(Client &client, const std::string &line)
 {
     Player p;
-    p.id = ++id;
+    p.id = ++_nextId;
     p.fd = client.fd;
     p.x = rand() % _config.width;
     p.y = rand() % _config.height;
@@ -87,13 +87,7 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     _players.push_back(p);
     std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
         << " team=" << p.teamName << "\n";
-    for (auto &c : _clients) {
-        if (c.type == ClientType::GUI)
-            sendRaw(c.fd, "pnw #" + std::to_string(p.id) + " "
-            + std::to_string(p.x) + " " + std::to_string(p.y) + " "
-            + std::to_string(p.orientation) + " " + std::to_string(p.level)
-            + " " + p.teamName + "\n");
-    }
+    sendPnw(p, _clients);
 }
 
 void Server::_handleData(Client &client)
@@ -131,7 +125,10 @@ void Server::_handleData(Client &client)
                 _removeClient(client.fd);
                 return;
             }
-            std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+            if (client.type == ClientType::GUI)
+                handleGuiCmd(client, line, _players);
+            else
+                std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
         }
     }
 }
