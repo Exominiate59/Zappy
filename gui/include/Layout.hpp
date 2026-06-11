@@ -8,4 +8,5 @@
 #pragma once
 
 
-static constexpr float SIDE_PANEL_W = 180.f;
+static constexpr float       SIDE_PANEL_W = 180.f;
+static constexpr const char *FONT_PATH    = "/System/Library/Fonts/Helvetica.ttc";
