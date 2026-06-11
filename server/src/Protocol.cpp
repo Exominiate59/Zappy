@@ -1,0 +1,141 @@
+/*
+** EPITECH PROJECT, 2025
+** G-YEP-400-LIL-4-1-zappy-1
+** File description:
+** Protocol.cpp
+*/
+
+#include <sstream>
+#include <iostream>
+#include <sys/socket.h>
+#include "../include/Protocol.hpp"
+#include "../include/Server.hpp"
+
+void sendRaw(int fd, const std::string &msg)
+{
+    send(fd, msg.c_str(), msg.size(), 0);
+}
+
+void sendWelcome(int fd)
+{
+    sendRaw(fd, "WELCOME\n");
+}
+
+void sendGui(Client &client, const Config &config, Map &map)
+{
+    sendRaw(client.fd, "msz " + std::to_string(config.width)
+        + " " + std::to_string(config.height) + "\n");
+
+    for (const auto &team : config.teamNames)
+        sendRaw(client.fd, "tna " + team + "\n");
+
+    for (int y = 0; y < (int)config.height; y++) {
+        for (int x = 0; x < (int)config.width; x++) {
+            const Tile &t = map.getTile(x, y);
+            std::ostringstream ss;
+            ss << "bct " << x << " " << y
+               << " " << t.food
+               << " " << t.linemate
+               << " " << t.deraumere
+               << " " << t.sibur
+               << " " << t.mendiane
+               << " " << t.phiras
+               << " " << t.thystame
+               << "\n";
+            sendRaw(client.fd, ss.str());
+        }
+    }
+}
+
+void sendAiHandshake(int fd, const Config &config)
+{
+    sendRaw(fd, std::to_string(config.clientsNb) + "\n");
+    sendRaw(fd, std::to_string(config.width) + " "
+        + std::to_string(config.height) + "\n");
+}
+
+bool handleHandshake(Client &client, const std::string &line,
+    const Config &config, Map &map)
+{
+    if (line == "GRAPHIC") {
+        client.type = ClientType::GUI;
+        std::cout << "fd=" << client.fd << " identified as GUI\n";
+        sendGui(client, config, map);
+        return true;
+    }
+    for (const auto &team : config.teamNames) {
+        if (line == team) {
+            client.type = ClientType::AI;
+            std::cout << "fd=" << client.fd << " identified as AI (team=" << team << ")\n";
+            sendAiHandshake(client.fd, config);
+            return true;
+        }
+    }
+    std::cout << "fd=" << client.fd << " unknown handshake: " << line << "\n";
+    sendRaw(client.fd, "ko\n");
+    return false;
+}
+
+void sendPnw(const Player &p, std::vector<Client> &clients)
+{
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pnw #" + std::to_string(p.id) + " "
+                + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+                + std::to_string(p.orientation) + " " + std::to_string(p.level)
+                + " " + p.teamName + "\n");
+    }
+}
+
+static Player* findPlayer(int id, std::vector<Player> &players)
+{
+    for (auto &p : players) {
+        if (p.id == id)
+            return &p;
+    }
+    return nullptr;
+}
+
+void sendPpo(int fd, const Player &p)
+{
+    sendRaw(fd, "ppo #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.orientation) + "\n");
+}
+
+void sendPlv(int fd, const Player &p)
+{
+    sendRaw(fd, "plv #" + std::to_string(p.id) + " "
+        + std::to_string(p.level) + "\n");
+}
+
+void sendPin(int fd, const Player &p)
+{
+    sendRaw(fd, "pin #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.inventory.food) + " "
+        + std::to_string(p.inventory.linemate) + " "
+        + std::to_string(p.inventory.deraumere) + " "
+        + std::to_string(p.inventory.sibur) + " "
+        + std::to_string(p.inventory.mendiane) + " "
+        + std::to_string(p.inventory.phiras) + " "
+        + std::to_string(p.inventory.thystame) + "\n");
+}
+
+void handleGuiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players)
+{
+    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
+        && line.substr(0, 4) != "pin ")
+        return;
+    int id = std::stoi(line.substr(5));
+    Player *p = findPlayer(id, players);
+    if (!p)
+        return;
+    if (line.substr(0, 4) == "ppo ")
+        sendPpo(client.fd, *p);
+    else if (line.substr(0, 4) == "plv ")
+        sendPlv(client.fd, *p);
+    else if (line.substr(0, 4) == "pin ")
+        sendPin(client.fd, *p);
+}
