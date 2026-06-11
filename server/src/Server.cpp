@@ -128,7 +128,7 @@ void Server::_handleData(Client &client)
             if (client.type == ClientType::GUI)
                 handleGuiCmd(client, line, _players);
             else
-                std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+                handleAiCmd(client, line, _players, _config);
         }
     }
 }
