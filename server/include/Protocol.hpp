@@ -12,6 +12,7 @@
 #include "Config.hpp"
 #include "Map.hpp"
 #include "Player.hpp"
+#include "Commands.hpp"
 
 struct Client;
 
@@ -31,5 +32,5 @@ void SendInventory(int fd, const Player &p);
 void SendConnect_nbr(int fd, const Player &p,
     std::vector<Player> &players, const Config &config);
 void handleAiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players, const Config &config);
+    std::vector<Player> &players, const Config &config, Map &map);
 

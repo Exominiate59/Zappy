@@ -165,7 +165,7 @@ void SendConnect_nbr(int fd, const Player &p,
 }
 
 void handleAiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players, const Config &config)
+    std::vector<Player> &players, const Config &config, Map &map)
 {
     Player *p = nullptr;
     for (auto &pl : players) {
@@ -180,6 +180,12 @@ void handleAiCmd(Client &client, const std::string &line,
         SendInventory(client.fd, *p);
     } else if (line == "Connect_nbr") {
         SendConnect_nbr(client.fd, *p, players, config);
+    } else if (line == "Forward") {
+        sendRaw(client.fd, cmdForward(*p, map));
+    } else if (line == "Right") {
+        sendRaw(client.fd, cmdRight(*p));
+    } else if (line == "Left") {
+        sendRaw(client.fd, cmdLeft(*p));
     } else {
         std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }
