@@ -139,3 +139,48 @@ void handleGuiCmd(Client &client, const std::string &line,
     else if (line.substr(0, 4) == "pin ")
         sendPin(client.fd, *p);
 }
+
+void SendInventory(int fd, const Player &p)
+{
+    sendRaw(fd, "[food " + std::to_string(p.inventory.food)
+            + ", linemate " + std::to_string(p.inventory.linemate)
+            + ", deraumere " + std::to_string(p.inventory.deraumere)
+            + ", sibur " + std::to_string(p.inventory.sibur)
+            + ", mendiane " + std::to_string(p.inventory.mendiane)
+            + ", phiras " + std::to_string(p.inventory.phiras)
+            + ", thystame " + std::to_string(p.inventory.thystame)
+            + "]\n");
+}
+
+void SendConnect_nbr(int fd, const Player &p,
+    std::vector<Player> &players, const Config &config)
+{
+    int count = 0;
+    for (auto &pl : players) {
+        if (pl.teamName == p.teamName)
+            count++;
+    }
+    int remaining = config.clientsNb - count;
+    sendRaw(fd, std::to_string(remaining) + "\n");
+}
+
+void handleAiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players, const Config &config)
+{
+    Player *p = nullptr;
+    for (auto &pl : players) {
+        if (pl.fd == client.fd) {
+            p = &pl;
+            break;
+        }
+    }
+    if (!p)
+        return;
+    if (line == "Inventory") {
+        SendInventory(client.fd, *p);
+    } else if (line == "Connect_nbr") {
+        SendConnect_nbr(client.fd, *p, players, config);
+    } else {
+        std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+    }
+}
