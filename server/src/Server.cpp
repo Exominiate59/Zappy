@@ -69,6 +69,8 @@ void Server::_acceptClient()
 void Server::_removeClient(int fd)
 {
     close(fd);
+    _players.erase(std::remove_if(_players.begin(), _players.end(),
+        [fd](const Player &p) { return p.fd == fd; }), _players.end());
     _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
         [fd](const Client &c) { return c.fd == fd; }), _clients.end());
     std::cout << "Client disconnected: fd=" << fd << "\n";
@@ -128,7 +130,7 @@ void Server::_handleData(Client &client)
             if (client.type == ClientType::GUI)
                 handleGuiCmd(client, line, _players);
             else
-                handleAiCmd(client, line, _players, _config);
+                handleAiCmd(client, line, _players, _config, _map);
         }
     }
 }
