@@ -6,21 +6,31 @@
 */
 
 #include <algorithm>
+#include <vector>
 #include "Map.hpp"
 #include "Layout.hpp"
+
+static const std::vector<sf::Color> TEAM_COLORS = {
+    sf::Color(220, 80,  80),
+    sf::Color(80,  120, 220),
+    sf::Color(220, 180, 50),
+    sf::Color(80,  200, 120),
+    sf::Color(180, 80,  220),
+    sf::Color(220, 130, 50),
+};
 
 static void drawResources(sf::RenderWindow &window, const Tile &tile,
     float tileX, float tileY, float tileW, float tileH)
 {
     const float dotSize = std::min(tileW, tileH) / 6.f;
     const sf::Color colors[7] = {
-        sf::Color(80,  200, 80),
-        sf::Color(240, 220, 50),
-        sf::Color(240, 140, 40),
-        sf::Color(160, 80,  220),
-        sf::Color(60,  210, 210),
-        sf::Color(240, 100, 160),
-        sf::Color(220, 220, 220),
+        sf::Color(80,  200, 80),   
+        sf::Color(240, 220, 50),  
+        sf::Color(240, 140, 40),   
+        sf::Color(160, 80,  220),  
+        sf::Color(60,  210, 210),  
+        sf::Color(240, 100, 160),  
+        sf::Color(220, 220, 220),  
     };
     const int quantities[7] = {
         tile.food, tile.linemate, tile.deraumere, tile.sibur,
@@ -67,3 +77,4 @@ void drawMap(sf::RenderWindow &window, const GameState &state)
         }
     }
 }
+

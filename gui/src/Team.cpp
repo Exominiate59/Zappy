@@ -8,6 +8,8 @@
 #include "Team.hpp"
 #include "Layout.hpp"
 #include <algorithm>
+#include <sstream>
+#include <iomanip>
 
 static const std::vector<sf::Color> TEAM_COLORS = {
     sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
@@ -37,12 +39,12 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
 
     sf::Text title(font, "Teams", 13);
     title.setFillColor(sf::Color(180, 180, 200));
-    title.setPosition(sf::Vector2f(panelX + 12.f, 12.f));
+    title.setPosition(sf::Vector2f(panelX + 12.f, 80.f));
     window.draw(title);
 
     const float rowH    = 30.f;
     const float boxSize = 14.f;
-    const float startY  = 40.f;
+    const float startY  = 100.f;
 
     for (std::size_t i = 0; i < state.teams.size(); i++) {
         const float py = startY + i * rowH;

@@ -7,20 +7,25 @@
 
 #include <iostream>
 #include <stdexcept>
+#include <algorithm>
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include "../include/Server.hpp"
+#include "../include/Protocol.hpp"
 
-Server::Server(const Config &config) : _config(config), _serverFd(-1)
+Server::Server(const Config &config)
+    : _config(config), _map(config.width, config.height), _serverFd(-1)
 {
 }
 
 Server::~Server()
 {
-    for (auto &pfd : _fds)
-        close(pfd.fd);
+    for (auto &c : _clients)
+        close(c.fd);
+    if (_serverFd != -1)
+        close(_serverFd);
 }
 
 void Server::_initSocket()
@@ -33,86 +38,62 @@ void Server::_initSocket()
     setsockopt(_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
     sockaddr_in addr{};
-    addr.sin_family = AF_INET;
+    addr.sin_family      = AF_INET;
     addr.sin_addr.s_addr = INADDR_ANY;
-    addr.sin_port = htons(_config.port);
+    addr.sin_port        = htons(_config.port);
 
     if (bind(_serverFd, (sockaddr *)&addr, sizeof(addr)) < 0)
         throw std::runtime_error("bind() failed");
     if (listen(_serverFd, 10) < 0)
         throw std::runtime_error("listen() failed");
 
-    _fds.push_back({_serverFd, POLLIN, 0});
     std::cout << "Server listening on port " << _config.port << "\n";
 }
 
 void Server::_acceptClient()
 {
     sockaddr_in clientAddr{};
-    socklen_t len = sizeof(clientAddr);
+    socklen_t   len = sizeof(clientAddr);
 
     int clientFd = accept(_serverFd, (sockaddr *)&clientAddr, &len);
     if (clientFd < 0)
         return;
-    send(clientFd, "WELCOME\n", 8, 0);
-    _fds.push_back({clientFd, POLLIN, 0});
-    _clients.push_back({clientFd, false, false, "", ""});
-    std::cout << "New client connected: fd=" << clientFd
+
+    _clients.push_back({clientFd, ClientType::UNKNOWN, ""});
+    sendWelcome(clientFd);
+    std::cout << "New client: fd=" << clientFd
               << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
 }
 
-void Server::_removeClient(size_t index)
+void Server::_removeClient(int fd)
 {
-    std::cout << "Client disconnected: fd=" << _fds[index].fd << "\n";
-    close(_fds[index].fd);
-    _fds.erase(_fds.begin() + index);
-    _clients.erase(_clients.begin() + index - 1);
+    close(fd);
+    _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
+        [fd](const Client &c) { return c.fd == fd; }), _clients.end());
+    std::cout << "Client disconnected: fd=" << fd << "\n";
 }
 
-void Server::_handleClient(size_t index)
+void Server::_handleData(Client &client)
 {
     char buf[4096];
-    int n = recv(_fds[index].fd, buf, sizeof(buf) - 1, 0);
-
+    int  n = recv(client.fd, buf, sizeof(buf) - 1, 0);
     if (n <= 0) {
-        _removeClient(index);
+        _removeClient(client.fd);
         return;
     }
     buf[n] = '\0';
-    ClientInfo &client = _clients[index - 1];
-    client.buffer += buf;
+    client.buf += buf;
 
-    size_t pos = client.buffer.find('\n');
-    if (pos == std::string::npos)
-        return;
-    std::string cmd = client.buffer.substr(0, pos);
-    client.buffer.erase(0, pos + 1);
-
-    if (!client.authenticated) {
-        if (cmd == "GRAPHIC") {
-            client.authenticated = true;
-            client.isGraphic = true;
-            return;
-        } else {
-            bool found = false;
-            for (const auto &team : _config.teamNames) {
-                if (cmd == team) {
-                    found = true;
-                    break;
-                }
-            }
-            if (found) {
-                client.authenticated = true;
-                client.teamName = cmd;
-                std::string response = std::to_string(_config.clientsNb) + "\n"
-                    + std::to_string(_config.width) + " "
-                    + std::to_string(_config.height) + "\n";
-                send(client.fd, response.c_str(), response.size(), 0); 
-            } else {
-                _removeClient(index);
-                return;
-            }
-        }
+    std::size_t pos;
+    while ((pos = client.buf.find('\n')) != std::string::npos) {
+        std::string line = client.buf.substr(0, pos);
+        client.buf.erase(0, pos + 1);
+        if (line.empty())
+            continue;
+        if (client.type == ClientType::UNKNOWN)
+            handleHandshake(client, line, _config, _map);
+        else
+            std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }
 }
 
@@ -121,16 +102,27 @@ void Server::run()
     _initSocket();
 
     while (true) {
-        int ready = poll(_fds.data(), _fds.size(), -1);
+        fd_set readFds;
+        FD_ZERO(&readFds);
+        FD_SET(_serverFd, &readFds);
+
+        int maxFd = _serverFd;
+        for (auto &c : _clients) {
+            FD_SET(c.fd, &readFds);
+            if (c.fd > maxFd)
+                maxFd = c.fd;
+        }
+
+        int ready = select(maxFd + 1, &readFds, nullptr, nullptr, nullptr);
         if (ready < 0)
             break;
 
-        if (_fds[0].revents & POLLIN)
+        if (FD_ISSET(_serverFd, &readFds))
             _acceptClient();
 
-        for (size_t i = _fds.size() - 1; i >= 1; i--) {
-            if (_fds[i].revents & POLLIN)
-                _handleClient(i);
+        for (int i = (int)_clients.size() - 1; i >= 0; i--) {
+            if (FD_ISSET(_clients[i].fd, &readFds))
+                _handleData(_clients[i]);
         }
     }
 }

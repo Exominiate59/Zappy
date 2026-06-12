@@ -15,11 +15,15 @@ CXXFLAGS = -Wall -Wextra -Werror -std=c++17 -I./include $(SFML_CFLAGS)
 LDFLAGS	= $(SFML_LIBS)
 
 SRC		= src/main.cpp \
+		  src/Network.cpp \
 		  src/Parser.cpp \
 		  src/Map.cpp \
 		  src/Player.cpp \
 		  src/Eggs.cpp \
-		  src/Team.cpp 
+		  src/Team.cpp \
+		  src/Timer.cpp \
+		  src/Frequency.cpp \
+		  src/Camera.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
