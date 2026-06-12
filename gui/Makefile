@@ -22,7 +22,8 @@ SRC		= src/main.cpp \
 		  src/Eggs.cpp \
 		  src/Team.cpp \
 		  src/Timer.cpp \
-		  src/Frequency.cpp
+		  src/Frequency.cpp \
+		  src/Camera.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 

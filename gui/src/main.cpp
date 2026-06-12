@@ -19,6 +19,7 @@
 #include "Team.hpp"
 #include "Timer.hpp"
 #include "Frequency.hpp"
+#include "Camera.hpp"
 
 static void usage(const char *bin)
 {
@@ -53,22 +54,34 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     Parser parser;
     sf::Font font;
     sf::Clock clock;
+    sf::Clock timerClock;
+    Camera camera(window);
     (void)font.openFromFile(FONT_PATH);
 
     while (window.isOpen()) {
+        float dt = clock.restart().asSeconds();
+
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
         }
+        camera.handleInput(dt);
         readServer(socket, parser, state);
+
         window.clear(sf::Color(20, 20, 20));
+
+        camera.applyTo(window);
         drawMap(window, state);
         drawEggs(window, state);
         drawPlayers(window, state);
         drawLevelPlayers(window, state, font);
+
+        camera.resetTo(window);
         drawTeams(window, state, font);
-        drawTimer(window, font, clock.getElapsedTime().asSeconds());
+        drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
         drawFrequency(window, font, state);
+        camera.drawControls(window, font);
+
         window.display();
     }
 }
