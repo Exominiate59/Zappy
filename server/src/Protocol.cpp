@@ -186,6 +186,14 @@ void handleAiCmd(Client &client, const std::string &line,
         sendRaw(client.fd, cmdRight(*p));
     } else if (line == "Left") {
         sendRaw(client.fd, cmdLeft(*p));
+    } else if (line.substr(0, 5) == "Take ") {
+        std::string obj = line.substr(5);
+        sendRaw(client.fd, cmdTake(*p, map, obj));
+    } else if (line.substr(0, 4) == "Set ") {
+        std::string obj = line.substr(4);
+        sendRaw(client.fd, cmdSet(*p, map, obj));
+    } else if (line == "Look") {
+        sendRaw(client.fd, cmdLook(*p, map, players));
     } else {
         std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }
