@@ -14,3 +14,5 @@
 void drawTeamPlayers(sf::RenderWindow &window, const GameState &state,
     const sf::Font &font, const std::string &teamName,
     sf::Color color, float panelX, float &y);
+
+int getTeamMaxLevel(const GameState &state, const std::string &teamName);

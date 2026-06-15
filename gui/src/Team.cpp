@@ -8,6 +8,7 @@
 #include "Team.hpp"
 #include "PlayerList.hpp"
 #include "Layout.hpp"
+#include <sstream>
 
 static const std::vector<sf::Color> TEAM_COLORS = {
     sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
@@ -52,7 +53,11 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
         box.setPosition(sf::Vector2f(panelX + 12.f, y + (teamRowH - boxSize) / 2.f));
         window.draw(box);
 
-        sf::Text teamText(font, teamName, 13);
+        int maxLvl = getTeamMaxLevel(state, teamName);
+        std::ostringstream label;
+        label << teamName << "  " << maxLvl << "/8";
+
+        sf::Text teamText(font, label.str(), 13);
         teamText.setFillColor(sf::Color::White);
         teamText.setPosition(sf::Vector2f(panelX + 12.f + boxSize + 6.f, y + (teamRowH - 13.f) / 2.f));
         window.draw(teamText);
