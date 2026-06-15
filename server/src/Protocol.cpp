@@ -123,8 +123,17 @@ void sendPin(int fd, const Player &p)
 }
 
 void handleGuiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players)
+    std::vector<Player> &players, Config &config)
 {
+    if (line == "sgt") {
+        sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
+        return;
+    }
+    if (line.substr(0, 4) == "sst ") {
+        config.freq = std::stoi(line.substr(4));
+        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+        return;
+    }
     if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
         && line.substr(0, 4) != "pin ")
         return;

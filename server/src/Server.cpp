@@ -128,7 +128,7 @@ void Server::_handleData(Client &client)
                 return;
             }
             if (client.type == ClientType::GUI)
-                handleGuiCmd(client, line, _players);
+                handleGuiCmd(client, line, _players, _config);
             else
                 handleAiCmd(client, line, _players, _config, _map);
         }
