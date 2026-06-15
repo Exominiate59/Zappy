@@ -7,6 +7,7 @@
 
 #include "Parser.hpp"
 #include <stdexcept>
+#include <algorithm>
 
 static int parseId(const std::string &sid)
 {
@@ -92,7 +93,10 @@ void Parser::parseTna(std::istringstream &ss, GameState &state)
     std::string name;
     if (!(ss >> name))
         return;
-    state.teams.push_back(name);
+    if (std::find(state.teams.begin(), state.teams.end(), name) == state.teams.end()) {
+        state.teams.push_back(name);
+        std::sort(state.teams.begin(), state.teams.end());
+    }
 }
 
 void Parser::parsePnw(std::istringstream &ss, GameState &state)
