@@ -10,7 +10,11 @@
 #include "Player.hpp"
 #include "Map.hpp"
 #include <string>
+#include <vector>
 
 std::string cmdForward(Player &player, Map &map);
 std::string cmdRight(Player &player);
 std::string cmdLeft(Player &player);
+std::string cmdTake(Player &player, Map &map, const std::string &obj);
+std::string cmdSet(Player &player, Map &map, const std::string &obj);
+std::string cmdLook(Player &player, Map &map, std::vector<Player> &players);
