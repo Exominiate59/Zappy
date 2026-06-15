@@ -6,10 +6,8 @@
 */
 
 #include "Team.hpp"
+#include "PlayerList.hpp"
 #include "Layout.hpp"
-#include <algorithm>
-#include <sstream>
-#include <iomanip>
 
 static const std::vector<sf::Color> TEAM_COLORS = {
     sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
@@ -23,7 +21,6 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
     const float winH   = static_cast<float>(window.getSize().y);
     const float panelX = winW - SIDE_PANEL_W;
 
-    
     sf::RectangleShape bg(sf::Vector2f(SIDE_PANEL_W, winH));
     bg.setFillColor(sf::Color(15, 15, 25, 230));
     bg.setPosition(sf::Vector2f(panelX, 0.f));
@@ -42,23 +39,25 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
     title.setPosition(sf::Vector2f(panelX + 12.f, 80.f));
     window.draw(title);
 
-    const float rowH    = 30.f;
-    const float boxSize = 14.f;
-    const float startY  = 100.f;
+    const float boxSize  = 14.f;
+    const float teamRowH = 26.f;
+    float y = 100.f;
 
     for (std::size_t i = 0; i < state.teams.size(); i++) {
-        const float py = startY + i * rowH;
-
+        const std::string &teamName = state.teams[i];
         sf::Color color = TEAM_COLORS[i % TEAM_COLORS.size()];
 
         sf::RectangleShape box(sf::Vector2f(boxSize, boxSize));
         box.setFillColor(color);
-        box.setPosition(sf::Vector2f(panelX + 12.f, py + (rowH - boxSize) / 2.f));
+        box.setPosition(sf::Vector2f(panelX + 12.f, y + (teamRowH - boxSize) / 2.f));
         window.draw(box);
 
-        sf::Text text(font, state.teams[i], 13);
-        text.setFillColor(sf::Color::White);
-        text.setPosition(sf::Vector2f(panelX + 12.f + boxSize + 8.f, py + (rowH - 13.f) / 2.f));
-        window.draw(text);
+        sf::Text teamText(font, teamName, 13);
+        teamText.setFillColor(sf::Color::White);
+        teamText.setPosition(sf::Vector2f(panelX + 12.f + boxSize + 6.f, y + (teamRowH - 13.f) / 2.f));
+        window.draw(teamText);
+
+        y += teamRowH;
+        drawTeamPlayers(window, state, font, teamName, color, panelX, y);
     }
 }
