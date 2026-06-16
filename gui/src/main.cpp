@@ -6,15 +6,21 @@
 */
 
 #include <SFML/Graphics.hpp>
-#include <SFML/Network.hpp>
 #include <iostream>
 #include <string>
 #include "Args.hpp"
 #include "GameState.hpp"
 #include "Parser.hpp"
+#include "Network.hpp"
+#include "Layout.hpp"
 #include "Map.hpp"
 #include "Player.hpp"
 #include "Eggs.hpp"
+#include "Team.hpp"
+#include "Timer.hpp"
+#include "Frequency.hpp"
+#include "Camera.hpp"
+#include "Legend.hpp"
 
 static void usage(const char *bin)
 {
@@ -40,44 +46,6 @@ std::optional<Args> parseArgs(int argc, char **argv)
     return args;
 }
 
-static sf::TcpSocket *connectToServer(const Args &args)
-{
-    auto *socket = new sf::TcpSocket();
-    auto ip = sf::IpAddress::resolve(args.host);
-
-    if (!ip || socket->connect(*ip, args.port) != sf::Socket::Status::Done) {
-        std::cerr << "Erreur: impossible de se connecter a "
-                  << args.host << ":" << args.port << "\n";
-        delete socket;
-        return nullptr;
-    }
-    std::cout << "Connecte au serveur " << args.host << ":" << args.port << "\n";
-    return socket;
-}
-
-static void handshake(sf::TcpSocket &socket)
-{
-    char buf[4096];
-    std::size_t received = 0;
-
-    (void)socket.receive(buf, sizeof(buf) - 1, received);
-    buf[received] = '\0';
-    std::cout << "Serveur: " << buf;
-
-    std::string msg = "GRAPHIC\n";
-    (void)socket.send(msg.c_str(), msg.size());
-}
-
-static void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state)
-{
-    char data[4096];
-    std::size_t recv = 0;
-
-    if (socket.receive(data, sizeof(data) - 1, recv) == sf::Socket::Status::Done)
-        parser.feed(std::string(data, recv), state);
-}
-
-
 
 static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
 {
@@ -86,19 +54,36 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     GameState state;
     Parser parser;
     sf::Font font;
-    (void)font.openFromFile("/System/Library/Fonts/Helvetica.ttc");
+    sf::Clock clock;
+    sf::Clock timerClock;
+    Camera camera(window);
+    (void)font.openFromFile(FONT_PATH);
 
     while (window.isOpen()) {
+        float dt = clock.restart().asSeconds();
+
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
         }
+        camera.handleInput(dt);
         readServer(socket, parser, state);
+
         window.clear(sf::Color(20, 20, 20));
+
+        camera.applyTo(window);
         drawMap(window, state);
         drawEggs(window, state);
         drawPlayers(window, state);
         drawLevelPlayers(window, state, font);
+
+        camera.resetTo(window);
+        drawTeams(window, state, font);
+        drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
+        drawFrequency(window, font, state);
+        drawResourceLegend(window, font);
+        camera.drawControls(window, font);
+
         window.display();
     }
 }
