@@ -159,3 +159,10 @@ std::string cmdLook(Player &player, Map &map, std::vector<Player> &players)
     res += "]\n";
     return res;
 }
+
+int getCmdTicks(const std::string &cmd)
+{
+    if (cmd == "Incantation")
+        return 300;
+    return 7;
+}
