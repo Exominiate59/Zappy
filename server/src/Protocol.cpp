@@ -123,8 +123,17 @@ void sendPin(int fd, const Player &p)
 }
 
 void handleGuiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players)
+    std::vector<Player> &players, Config &config)
 {
+    if (line == "sgt") {
+        sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
+        return;
+    }
+    if (line.substr(0, 4) == "sst ") {
+        config.freq = std::stoi(line.substr(4));
+        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+        return;
+    }
     if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
         && line.substr(0, 4) != "pin ")
         return;
@@ -186,6 +195,14 @@ void handleAiCmd(Client &client, const std::string &line,
         sendRaw(client.fd, cmdRight(*p));
     } else if (line == "Left") {
         sendRaw(client.fd, cmdLeft(*p));
+    } else if (line.substr(0, 5) == "Take ") {
+        std::string obj = line.substr(5);
+        sendRaw(client.fd, cmdTake(*p, map, obj));
+    } else if (line.substr(0, 4) == "Set ") {
+        std::string obj = line.substr(4);
+        sendRaw(client.fd, cmdSet(*p, map, obj));
+    } else if (line == "Look") {
+        sendRaw(client.fd, cmdLook(*p, map, players));
     } else {
         std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }
