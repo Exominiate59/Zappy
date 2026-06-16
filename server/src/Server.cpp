@@ -198,14 +198,14 @@ void Server::run()
         int timeout_ms = 1000 / _config.freq;
         int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
-        break;
-    
+            break;
+
         if (fds[0].revents & POLLIN)
-        _acceptClient();
+            _acceptClient();
 
         for (int i = (int)_clients.size() - 1; i >= 0; i--) {
             if (fds[i + 1].revents & POLLIN)
-            _handleData(_clients[i]);
+                _handleData(_clients[i]);
         }
         _tick();
     }
