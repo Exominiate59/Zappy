@@ -45,6 +45,7 @@ class Server {
         void _handleData(Client &client);
         void _playerSpawn(Client &client, const std::string &line);
         void _tick();
+        void _checkVictory();
 
         Config _config;
         Map _map;
