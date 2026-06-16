@@ -33,6 +33,36 @@ void Map::spawnRessources()
     placeResource(_width * _height * 0.5,  &Tile::food);
 }
 
+int Map::countResource(int Tile::*resource)
+{
+    int count = 0;
+    for (auto &row : _tiles)
+        for (auto &tile : row)
+            count += tile.*resource;
+    return count;
+}
+
+void Map::respawnResources()
+{
+    int area = _width * _height;
+    int diff;
+
+    diff = area * 0.5 - countResource(&Tile::food);
+    if (diff > 0) placeResource(diff, &Tile::food);
+    diff = area * 0.3 - countResource(&Tile::linemate);
+    if (diff > 0) placeResource(diff, &Tile::linemate);
+    diff = area * 0.15 - countResource(&Tile::deraumere);
+    if (diff > 0) placeResource(diff, &Tile::deraumere);
+    diff = area * 0.1 - countResource(&Tile::sibur);
+    if (diff > 0) placeResource(diff, &Tile::sibur);
+    diff = area * 0.1 - countResource(&Tile::mendiane);
+    if (diff > 0) placeResource(diff, &Tile::mendiane);
+    diff = area * 0.08 - countResource(&Tile::phiras);
+    if (diff > 0) placeResource(diff, &Tile::phiras);
+    diff = area * 0.05 - countResource(&Tile::thystame);
+    if (diff > 0) placeResource(diff, &Tile::thystame);
+}
+
 int Map::wrap(int val, int max)
 {
     return ((val % max) + max) % max;

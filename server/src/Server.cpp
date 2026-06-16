@@ -162,6 +162,30 @@ void Server::_tick()
     }
     for (int fd : deadFds)
         _removeClient(fd);
+    _respawnCounter++;
+    if (_respawnCounter >= 20) {
+        _map.respawnResources();
+        _respawnCounter = 0;
+    }
+    _checkVictory();
+}
+
+void Server::_checkVictory()
+{
+    for (auto &teamName : _config.teamNames) {
+        int count = 0;
+        for (auto &p : _players)
+            if (p.teamName == teamName && p.level >= 8)
+                count++;
+        if (count >= 6) {
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "seg " + teamName + "\n");
+            return;
+        }
+    }
+    for (int fd : deadFds)
+        _removeClient(fd);
 }
 
 void Server::run()
