@@ -162,6 +162,11 @@ void Server::_tick()
     }
     for (int fd : deadFds)
         _removeClient(fd);
+    _respawnCounter++;
+    if (_respawnCounter >= 20) {
+        _map.respawnResources();
+        _respawnCounter = 0;
+    }
 }
 
 void Server::run()
