@@ -11,30 +11,47 @@
 #include <string>
 #include "Config.hpp"
 #include "Map.hpp"
+#include "Player.hpp"
 
-enum class ClientType { UNKNOWN, GUI, AI };
+enum class ClientType {
+    UNKNOWN,
+    GUI,
+    AI
+};
+
+struct PendingCmd {
+    std::string cmd;
+    int ticksLeft;
+};
 
 struct Client {
-    int         fd;
-    ClientType  type;
+    int fd;
+    ClientType type;
     std::string buf;
+    std::vector<PendingCmd> cmdQueue;
 };
 
 class Server {
-public:
-    explicit Server(const Config &config);
-    ~Server();
+    public:
+        explicit Server(const Config &config);
+        ~Server();
 
-    void run();
+        void run();
 
-private:
-    void _initSocket();
-    void _acceptClient();
-    void _removeClient(int fd);
-    void _handleData(Client &client);
+    private:
+        void _initSocket();
+        void _acceptClient();
+        void _removeClient(int fd);
+        void _handleData(Client &client);
+        void _playerSpawn(Client &client, const std::string &line);
+        void _tick();
+        void _checkVictory();
 
-    Config              _config;
-    Map                 _map;
-    int                 _serverFd;
-    std::vector<Client> _clients;
+        Config _config;
+        Map _map;
+        int _serverFd;
+        std::vector<Client> _clients;
+        std::vector<Player> _players;
+        int _nextId = 0;
+        int _respawnCounter = 0;
 };

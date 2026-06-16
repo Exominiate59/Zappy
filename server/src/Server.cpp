@@ -60,7 +60,7 @@ void Server::_acceptClient()
     if (clientFd < 0)
         return;
 
-    _clients.push_back({clientFd, ClientType::UNKNOWN, ""});
+    _clients.push_back({clientFd, ClientType::UNKNOWN, "", {}});
     sendWelcome(clientFd);
     std::cout << "New client: fd=" << clientFd
               << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
@@ -69,9 +69,27 @@ void Server::_acceptClient()
 void Server::_removeClient(int fd)
 {
     close(fd);
+    _players.erase(std::remove_if(_players.begin(), _players.end(),
+        [fd](const Player &p) { return p.fd == fd; }), _players.end());
     _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
         [fd](const Client &c) { return c.fd == fd; }), _clients.end());
     std::cout << "Client disconnected: fd=" << fd << "\n";
+}
+
+void Server::_playerSpawn(Client &client, const std::string &line)
+{
+    Player p;
+    p.id = ++_nextId;
+    p.fd = client.fd;
+    p.x = rand() % _config.width;
+    p.y = rand() % _config.height;
+    p.orientation = static_cast<Orientation>(rand() % 4 + 1);
+    p.level = 1;
+    p.teamName = line;
+    _players.push_back(p);
+    std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
+        << " team=" << p.teamName << "\n";
+    sendPnw(p, _clients);
 }
 
 void Server::_handleData(Client &client)
@@ -85,16 +103,86 @@ void Server::_handleData(Client &client)
     buf[n] = '\0';
     client.buf += buf;
 
+    if (client.buf.size() > 4096) {
+        _removeClient(client.fd);
+        return;
+    }
+
     std::size_t pos;
     while ((pos = client.buf.find('\n')) != std::string::npos) {
         std::string line = client.buf.substr(0, pos);
         client.buf.erase(0, pos + 1);
         if (line.empty())
             continue;
-        if (client.type == ClientType::UNKNOWN)
-            handleHandshake(client, line, _config, _map);
-        else
-            std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+        if (client.type == ClientType::UNKNOWN) {
+            if (!handleHandshake(client, line, _config, _map)) {
+                _removeClient(client.fd);
+                return;
+            }
+            if (client.type == ClientType::AI)
+                _playerSpawn(client, line);
+        }
+        else {
+            if (line.size() > 1024) {
+                _removeClient(client.fd);
+                return;
+            }
+            if (client.type == ClientType::GUI)
+                handleGuiCmd(client, line, _players, _config);
+            else if (client.cmdQueue.size() < 10) {
+                int ticks = getCmdTicks(line);
+                client.cmdQueue.push_back({line, ticks});
+            }
+        }
+    }
+}
+
+void Server::_tick()
+{
+    for (auto &c : _clients) {
+        if (c.type != ClientType::AI || c.cmdQueue.empty())
+            continue;
+        c.cmdQueue[0].ticksLeft--;
+        if (c.cmdQueue[0].ticksLeft <= 0) {
+            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map);
+            c.cmdQueue.erase(c.cmdQueue.begin());
+        }
+    }
+    std::vector<int> deadFds;
+    for (auto &p : _players) {
+        p.foodTicks--;
+        if (p.foodTicks <= 0) {
+            p.inventory.food--;
+            p.foodTicks = 126;
+            if (p.inventory.food <= 0) {
+                sendRaw(p.fd, "dead\n");
+                deadFds.push_back(p.fd);
+            }
+        }
+    }
+    for (int fd : deadFds)
+        _removeClient(fd);
+    _respawnCounter++;
+    if (_respawnCounter >= 20) {
+        _map.respawnResources();
+        _respawnCounter = 0;
+    }
+    _checkVictory();
+}
+
+void Server::_checkVictory()
+{
+    for (auto &teamName : _config.teamNames) {
+        int count = 0;
+        for (auto &p : _players)
+            if (p.teamName == teamName && p.level >= 8)
+                count++;
+        if (count >= 6) {
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "seg " + teamName + "\n");
+            return;
+        }
     }
 }
 
@@ -107,8 +195,8 @@ void Server::run()
         fds.push_back({_serverFd, POLLIN, 0});
         for (auto &client : _clients)
             fds.push_back({client.fd, POLLIN, 0});
-
-        int ready = poll(fds.data(), fds.size(), -1);
+        int timeout_ms = 1000 / _config.freq;
+        int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
             break;
 
@@ -119,5 +207,6 @@ void Server::run()
             if (fds[i + 1].revents & POLLIN)
                 _handleData(_clients[i]);
         }
+        _tick();
     }
 }

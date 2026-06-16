@@ -15,6 +15,8 @@ class Map {
     public:
         Map(int width, int height);
         void spawnRessources();
+        void respawnResources();
+        int countResource(int Tile::*resource);
         Tile &getTile(int x, int y);
         int wrap(int val, int max);
         int getWidth() const { return _width; }
