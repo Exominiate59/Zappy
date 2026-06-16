@@ -184,6 +184,8 @@ void Server::_checkVictory()
             return;
         }
     }
+    for (int fd : deadFds)
+        _removeClient(fd);
 }
 
 void Server::run()
