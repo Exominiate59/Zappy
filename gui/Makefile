@@ -24,7 +24,9 @@ SRC		= src/main.cpp \
 		  src/Timer.cpp \
 		  src/Frequency.cpp \
 		  src/Camera.cpp \
-		  src/PlayerList.cpp
+		  src/PlayerList.cpp \
+		  src/Item.cpp \
+		  src/Legend.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 

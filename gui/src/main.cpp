@@ -20,6 +20,7 @@
 #include "Timer.hpp"
 #include "Frequency.hpp"
 #include "Camera.hpp"
+#include "Legend.hpp"
 
 static void usage(const char *bin)
 {
@@ -80,6 +81,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawTeams(window, state, font);
         drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
         drawFrequency(window, font, state);
+        drawResourceLegend(window, font);
         camera.drawControls(window, font);
 
         window.display();
