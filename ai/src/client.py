@@ -28,14 +28,14 @@ class Client:
         self._buf = LineBuffer()
         self._pending = 0
         self._alive = True
+        self._incanting = False
         self._line_queue = []
 
     def connect(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((self.host, self.port))
 
-    def _recv_line_blocking(self):
-        # Handles the case where recv returns multiple lines at once
+    def _recv_handshake_line(self):
         if self._line_queue:
             return self._line_queue.pop(0)
         while True:
@@ -46,15 +46,15 @@ class Client:
                 return lines[0]
 
     def handshake(self):
-        welcome = self._recv_line_blocking()
+        welcome = self._recv_handshake_line()
         if welcome != "WELCOME":
             print(f"Expected WELCOME, got: {welcome}", file=sys.stderr)
             sys.exit(1)
 
         self._send_raw(self.team + "\n")
 
-        slot_line = self._recv_line_blocking()
-        world_line = self._recv_line_blocking()
+        slot_line = self._recv_handshake_line()
+        world_line = self._recv_handshake_line()
 
         slot = int(slot_line.strip())
         width, height = map(int, world_line.strip().split())
@@ -83,25 +83,39 @@ class Client:
         if msg.type in (MessageType.EJECT, MessageType.BROADCAST):
             return
 
+        if msg.type == MessageType.ELEVATION_UNDERWAY:
+            self._incanting = True
+            return
+
         self._pending = max(0, self._pending - 1)
 
-        if msg.type == MessageType.LOOK:
+        if msg.type == MessageType.KO and self._incanting:
+            self._incanting = False
+            self.brain.on_incantation_failed()
+            self.send_command("Inventory")
+            return
+
+        if msg.type == MessageType.CURRENT_LEVEL:
+            self._incanting = False
+            self.player.level = msg.data["level"]
+            print(f"Level up! Now level {self.player.level}")
+        elif msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
             self.brain.on_look()
         elif msg.type == MessageType.INVENTORY:
             self.player.update_inventory(msg.data["tiles"])
-        elif msg.type == MessageType.CURRENT_LEVEL:
-            self.player.level = msg.data["level"]
-            print(f"Level up! Now level {self.player.level}")
+
+    def _flush_handshake_buffer(self):
+        for line in self._line_queue:
+            self._handle_message(parse_line(line))
+        self._line_queue.clear()
 
     def run(self):
         self.connect()
         self.handshake()
 
         while self._alive:
-            for line in self._line_queue:
-                self._handle_message(parse_line(line))
-            self._line_queue.clear()
+            self._flush_handshake_buffer()
 
             readable, _, _ = select.select([self.sock], [], [], 0.05)
 
