@@ -98,6 +98,7 @@ class Client:
         if msg.type == MessageType.CURRENT_LEVEL:
             self._incanting = False
             self.player.level = msg.data["level"]
+            self.brain.on_incantation_success()
             print(f"Level up! Now level {self.player.level}")
         elif msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
