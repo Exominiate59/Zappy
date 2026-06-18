@@ -21,6 +21,7 @@
 #include "Frequency.hpp"
 #include "Camera.hpp"
 #include "Legend.hpp"
+#include "Death.hpp"
 
 static void usage(const char *bin)
 {
@@ -75,6 +76,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawMap(window, state);
         drawEggs(window, state);
         drawPlayers(window, state);
+        drawDyingPlayers(window, state, dt);
         drawLevelPlayers(window, state, font);
 
         camera.resetTo(window);
