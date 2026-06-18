@@ -139,7 +139,11 @@ void Parser::parsePdi(std::istringstream &ss, GameState &state)
     std::string sid;
     if (!(ss >> sid))
         return;
-    state.players.erase(parseId(sid));
+    int id = parseId(sid);
+    if (state.players.count(id)) {
+        state.dyingPlayers[id] = {state.players[id], 1.0f};
+        state.players.erase(id);
+    }
 }
 
 void Parser::parseEnw(std::istringstream &ss, GameState &state)
