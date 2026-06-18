@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <vector>
 #include "Player.hpp"
+#include "Layout.hpp"
 
 static const std::vector<sf::Color> TEAM_COLORS = {
     sf::Color(220, 80,  80),
@@ -23,7 +24,8 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float tileW  = static_cast<float>(window.getSize().x) / state.width;
+    const float mapW   = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW  = mapW / state.width;
     const float tileH  = static_cast<float>(window.getSize().y) / state.height;
     const float radius = std::min(tileW, tileH) / 3.f;
 
@@ -55,7 +57,8 @@ void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float tileW = static_cast<float>(window.getSize().x) / state.width;
+    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW = mapW / state.width;
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
 
     for (const auto &[id, player] : state.players) {

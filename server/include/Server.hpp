@@ -8,24 +8,33 @@
 #pragma once
 
 #include <vector>
-#include <poll.h>
+#include <string>
 #include "Config.hpp"
-#include "Client.hpp"
+#include "Map.hpp"
+
+enum class ClientType { UNKNOWN, GUI, AI };
+
+struct Client {
+    int         fd;
+    ClientType  type;
+    std::string buf;
+};
 
 class Server {
-    public:
-        explicit Server(const Config &config);
-        ~Server();
-        void run();
+public:
+    explicit Server(const Config &config);
+    ~Server();
 
-    private:
-        void _initSocket();
-        void _acceptClient();
-        void _removeClient(size_t index);
-        void _handleClient(size_t index);
+    void run();
 
-        Config _config;
-        int _serverFd;
-        std::vector<struct pollfd> _fds;
-        std::vector<ClientInfo> _clients;
+private:
+    void _initSocket();
+    void _acceptClient();
+    void _removeClient(int fd);
+    void _handleData(Client &client);
+
+    Config              _config;
+    Map                 _map;
+    int                 _serverFd;
+    std::vector<Client> _clients;
 };

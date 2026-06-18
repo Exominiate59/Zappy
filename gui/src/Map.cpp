@@ -6,12 +6,15 @@
 */
 
 #include <algorithm>
+#include <vector>
 #include "Map.hpp"
+#include "Layout.hpp"
+#include "Item.hpp"
 
 static void drawResources(sf::RenderWindow &window, const Tile &tile,
     float tileX, float tileY, float tileW, float tileH)
 {
-    const float dotSize = std::min(tileW, tileH) / 6.f;
+    const float dotSize = std::min(tileW, tileH) / 4.f;
     const sf::Color colors[7] = {
         sf::Color(80,  200, 80),
         sf::Color(240, 220, 50),
@@ -25,18 +28,30 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
         tile.food, tile.linemate, tile.deraumere, tile.sibur,
         tile.mendiane, tile.phiras, tile.thystame
     };
+    const sf::Texture *textures[7] = {
+        getHealTexture(), getPotionTexture(), getSwordTexture(),
+        getPickaxeTexture(), getPickaxeVampireTexture(), getBotrkTexture(), getInfinitySwordTexture()
+    };
 
     int col = 0, row = 0;
     for (int i = 0; i < 7; i++) {
         if (quantities[i] <= 0)
             continue;
-        sf::RectangleShape dot(sf::Vector2f(dotSize, dotSize));
-        dot.setFillColor(colors[i]);
-        dot.setPosition(sf::Vector2f(
-            tileX + 3.f + col * (dotSize + 2.f),
-            tileY + 3.f + row * (dotSize + 2.f)
-        ));
-        window.draw(dot);
+        const float px = tileX + 3.f + col * (dotSize + 2.f);
+        const float py = tileY + 3.f + row * (dotSize + 2.f);
+
+        if (textures[i]) {
+            sf::Sprite sprite(*textures[i]);
+            auto size = textures[i]->getSize();
+            sprite.setScale(sf::Vector2f(dotSize / size.x, dotSize / size.y));
+            sprite.setPosition(sf::Vector2f(px, py));
+            window.draw(sprite);
+        } else {
+            sf::RectangleShape dot(sf::Vector2f(dotSize, dotSize));
+            dot.setFillColor(colors[i]);
+            dot.setPosition(sf::Vector2f(px, py));
+            window.draw(dot);
+        }
         col++;
         if (col >= 3) { col = 0; row++; }
     }
@@ -47,7 +62,8 @@ void drawMap(sf::RenderWindow &window, const GameState &state)
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float tileW = static_cast<float>(window.getSize().x) / state.width;
+    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW = mapW / state.width;
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
 
     for (int y = 0; y < state.height; y++) {
