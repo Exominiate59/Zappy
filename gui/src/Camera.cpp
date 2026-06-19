@@ -43,6 +43,11 @@ void Camera::resetTo(sf::RenderWindow &window) const
     window.setView(_uiView);
 }
 
+sf::Vector2f Camera::mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const
+{
+    return window.mapPixelToCoords(pixel, _view);
+}
+
 void Camera::drawControls(sf::RenderWindow &window, const sf::Font &font) const
 {
     static const std::array<std::string, 5> lines = {
