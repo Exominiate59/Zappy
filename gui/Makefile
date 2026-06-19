@@ -27,7 +27,8 @@ SRC		= src/main.cpp \
 		  src/PlayerList.cpp \
 		  src/Item.cpp \
 		  src/Legend.cpp \
-		  src/Death.cpp
+		  src/Death.cpp \
+		  src/TileInfo.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
