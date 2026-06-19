@@ -44,8 +44,9 @@ void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const Ga
     const float rowH    = 18.f;
     const float totalH  = 7 * rowH + 20.f;
 
-    const float camH    = 5 * rowH + 20.f;
-    const float startY  = winH - camH - totalH - 4.f;
+    const float btnH    = 24.f + 12.f;
+    const float camH    = 5 * rowH + 20.f + btnH;
+    const float startY  = winH - camH - totalH + 16.f;
     const float startX  = panelX + 8.f;
 
     sf::Text title(font, "Ressources :", 12);
