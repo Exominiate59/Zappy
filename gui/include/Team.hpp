@@ -12,6 +12,6 @@
 #include <SFML/Graphics.hpp>
 
 
-void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
+float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
 void drawTimer(sf::RenderWindow &window, const sf::Font &font, float elapsed);
 
