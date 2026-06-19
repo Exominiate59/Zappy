@@ -23,6 +23,7 @@
 #include "Legend.hpp"
 #include "Death.hpp"
 #include "TileInfo.hpp"
+#include "MapInfo.hpp"
 
 static void usage(const char *bin)
 {
@@ -96,7 +97,8 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
 
         camera.resetTo(window);
         drawTileInfo(window, state, font);
-        drawTeams(window, state, font);
+        const float teamsEndY = drawTeams(window, state, font);
+        drawMapInfo(window, state, font, teamsEndY);
         drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
         drawFrequency(window, font, state);
         drawResourceLegend(window, font, state);
