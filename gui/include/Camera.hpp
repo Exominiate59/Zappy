@@ -16,7 +16,10 @@ public:
     void handleInput(float dt);
     void applyTo(sf::RenderWindow &window) const;
     void resetTo(sf::RenderWindow &window) const;
+    void resetView(sf::RenderWindow &window);
     void drawControls(sf::RenderWindow &window, const sf::Font &font) const;
+    void drawResetButton(sf::RenderWindow &window, const sf::Font &font) const;
+    bool isResetButtonClicked(sf::RenderWindow &window, sf::Vector2i pos) const;
     sf::Vector2f mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const;
 
 private:
