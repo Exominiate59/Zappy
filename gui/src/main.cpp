@@ -99,7 +99,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawTeams(window, state, font);
         drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
         drawFrequency(window, font, state);
-        drawResourceLegend(window, font);
+        drawResourceLegend(window, font, state);
         camera.drawControls(window, font);
 
         window.display();
