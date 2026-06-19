@@ -144,7 +144,7 @@ void Server::_tick()
             continue;
         c.cmdQueue[0].ticksLeft--;
         if (c.cmdQueue[0].ticksLeft <= 0) {
-            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map);
+            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map, _clients);
             c.cmdQueue.erase(c.cmdQueue.begin());
         }
     }

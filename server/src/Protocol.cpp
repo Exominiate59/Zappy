@@ -174,7 +174,8 @@ void SendConnect_nbr(int fd, const Player &p,
 }
 
 void handleAiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players, const Config &config, Map &map)
+    std::vector<Player> &players, const Config &config, Map &map,
+    std::vector<Client> &clients)
 {
     Player *p = nullptr;
     for (auto &pl : players) {
@@ -203,6 +204,9 @@ void handleAiCmd(Client &client, const std::string &line,
         sendRaw(client.fd, cmdSet(*p, map, obj));
     } else if (line == "Look") {
         sendRaw(client.fd, cmdLook(*p, map, players));
+    } else if (line.substr(0, 10) == "Broadcast ") {
+        cmdBroadcast(*p, line.substr(10), players, map, clients);
+        sendRaw(client.fd, "ok\n");
     } else {
         std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }

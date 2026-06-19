@@ -7,6 +7,9 @@
 
 #include "../include/Commands.hpp"
 #include "../include/Tile.hpp"
+#include <cmath>
+#include "../include/Protocol.hpp"
+#include "../include/Server.hpp"
 
 std::string cmdRight(Player &player)
 {
@@ -165,4 +168,32 @@ int getCmdTicks(const std::string &cmd)
     if (cmd == "Incantation")
         return 300;
     return 7;
+}
+
+void cmdBroadcast(Player &sender, const std::string &msg,
+    std::vector<Player> &players, Map &map, std::vector<Client> &clients)
+{
+    for (auto &p : players) {
+        if (p.fd == sender.fd)
+            continue;
+        if (p.x == sender.x && p.y == sender.y) {
+            sendRaw(p.fd, "message 0, " + msg + "\n");
+            continue;
+        }
+        double dx = p.x - sender.x;
+        double dy = p.y - sender.y;
+        if (dx > map.getWidth() / 2.0) dx -= map.getWidth();
+        if (dx < -map.getWidth() / 2.0) dx += map.getWidth();
+        if (dy > map.getHeight() / 2.0) dy -= map.getHeight();
+        if (dy < -map.getHeight() / 2.0) dy += map.getHeight();
+        double angle = atan2(-dy, dx);
+        int shift = (p.orientation - 1) * 2;
+        int dir = (int)round(angle / (M_PI / 4.0));
+        dir = (dir - shift + 8) % 8;
+        if (dir == 0) dir = 8;
+        sendRaw(p.fd, "message " + std::to_string(dir) + ", " + msg + "\n");
+    }
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pbc #" + std::to_string(sender.id) + " " + msg + "\n");
 }

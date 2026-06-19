@@ -11,6 +11,7 @@
 #include "Map.hpp"
 #include <string>
 #include <vector>
+struct Client;
 
 std::string cmdForward(Player &player, Map &map);
 std::string cmdRight(Player &player);
@@ -19,3 +20,5 @@ std::string cmdTake(Player &player, Map &map, const std::string &obj);
 std::string cmdSet(Player &player, Map &map, const std::string &obj);
 std::string cmdLook(Player &player, Map &map, std::vector<Player> &players);
 int getCmdTicks(const std::string &cmd);
+void cmdBroadcast(Player &sender, const std::string &msg,
+    std::vector<Player> &players, Map &map, std::vector<Client> &clients);
