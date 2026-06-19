@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <optional>
+#include <utility>
 
 struct Tile {
     int food      = 0;
@@ -52,4 +54,5 @@ struct GameState {
     std::map<int, Player>          players;
     std::map<int, Egg>             eggs;
     std::map<int, DyingPlayer>     dyingPlayers;
+    std::optional<std::pair<int,int>> selectedTile;
 };

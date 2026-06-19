@@ -43,6 +43,53 @@ void Camera::resetTo(sf::RenderWindow &window) const
     window.setView(_uiView);
 }
 
+void Camera::resetView(sf::RenderWindow &window)
+{
+    _view = window.getDefaultView();
+}
+
+sf::Vector2f Camera::mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const
+{
+    return window.mapPixelToCoords(pixel, _view);
+}
+
+static constexpr float BTN_H = 24.f;
+
+static sf::FloatRect getResetButtonRect(sf::RenderWindow &window)
+{
+    const float winW = static_cast<float>(window.getSize().x);
+    const float winH = static_cast<float>(window.getSize().y);
+    const float x    = winW - SIDE_PANEL_W + 8.f;
+    const float y    = winH - BTN_H - 6.f;
+    return sf::FloatRect(sf::Vector2f(x, y), sf::Vector2f(SIDE_PANEL_W - 16.f, BTN_H));
+}
+
+bool Camera::isResetButtonClicked(sf::RenderWindow &window, sf::Vector2i pos) const
+{
+    sf::FloatRect rect = getResetButtonRect(window);
+    return rect.contains(sf::Vector2f(static_cast<float>(pos.x), static_cast<float>(pos.y)));
+}
+
+void Camera::drawResetButton(sf::RenderWindow &window, const sf::Font &font) const
+{
+    sf::FloatRect rect = getResetButtonRect(window);
+
+    sf::RectangleShape btn(rect.size);
+    btn.setFillColor(sf::Color(50, 50, 70, 220));
+    btn.setOutlineColor(sf::Color(120, 120, 160));
+    btn.setOutlineThickness(1.f);
+    btn.setPosition(rect.position);
+    window.draw(btn);
+
+    sf::Text label(font, "Reset camera", 11);
+    label.setFillColor(sf::Color::White);
+    const sf::FloatRect lb = label.getLocalBounds();
+    label.setPosition(sf::Vector2f(
+        rect.position.x + (rect.size.x - lb.size.x) / 2.f,
+        rect.position.y + (rect.size.y - lb.size.y) / 2.f - 2.f));
+    window.draw(label);
+}
+
 void Camera::drawControls(sf::RenderWindow &window, const sf::Font &font) const
 {
     static const std::array<std::string, 5> lines = {
@@ -57,7 +104,7 @@ void Camera::drawControls(sf::RenderWindow &window, const sf::Font &font) const
     const float winW   = static_cast<float>(window.getSize().x);
     const float winH   = static_cast<float>(window.getSize().y);
     const float startX = winW - SIDE_PANEL_W + 8.f;
-    const float startY = winH - padH - 8.f;
+    const float startY = winH - padH - BTN_H + 8.f;
 
     for (std::size_t i = 0; i < lines.size(); i++) {
         sf::Text text(font, lines[i], 12);
