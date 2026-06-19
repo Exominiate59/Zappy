@@ -59,8 +59,5 @@ class Player:
                 missing[resource] = needed - have
         return missing
 
-    def elevation_requirements(self):
-        return ELEVATION_REQUIREMENTS.get(self.level, {})
-
     def is_starving(self):
         return self.inventory["food"] <= 5
