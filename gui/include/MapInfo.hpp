@@ -10,4 +10,4 @@
 #include <SFML/Graphics.hpp>
 #include "GameState.hpp"
 
-void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font, float startY);
+void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
