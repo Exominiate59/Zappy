@@ -17,6 +17,7 @@ public:
     void applyTo(sf::RenderWindow &window) const;
     void resetTo(sf::RenderWindow &window) const;
     void drawControls(sf::RenderWindow &window, const sf::Font &font) const;
+    sf::Vector2f mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const;
 
 private:
     sf::View _view;
