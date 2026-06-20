@@ -11,5 +11,6 @@
 #include "GameState.hpp"
 
 void drawPlayers(sf::RenderWindow &window, const GameState &state);
+void drawPlayerCountBadges(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
 void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
     const sf::Font &font);

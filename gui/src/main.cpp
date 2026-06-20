@@ -98,6 +98,7 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawPlayers(window, state);
         drawDyingPlayers(window, state, dt);
         drawLevelPlayers(window, state, font);
+        drawPlayerCountBadges(window, state, font);
 
         camera.resetTo(window);
         drawTileInfo(window, state, font);
