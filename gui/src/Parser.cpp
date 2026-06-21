@@ -8,6 +8,7 @@
 #include "Parser.hpp"
 #include <stdexcept>
 #include <algorithm>
+#include <iostream>
 
 static int parseId(const std::string &sid)
 {
@@ -57,6 +58,8 @@ void Parser::parseLine(const std::string &line, GameState &state)
     else if (cmd == "sgt") parseSgt(ss, state);
     else if (cmd == "sst") parseSst(ss, state);
     else if (cmd == "seg") parseSeg(ss, state);
+    else
+        std::cerr << "[Parser] unknown command: " << cmd << "\n";
 }
 
 void Parser::parseMsz(std::istringstream &ss, GameState &state)
