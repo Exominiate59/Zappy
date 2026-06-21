@@ -80,7 +80,11 @@ class Client:
             self._alive = False
             return
 
-        if msg.type in (MessageType.EJECT, MessageType.BROADCAST):
+        if msg.type == MessageType.EJECT:
+            return
+
+        if msg.type == MessageType.BROADCAST:
+            self.brain.on_broadcast(msg.data["direction"], msg.data["text"])
             return
 
         if msg.type == MessageType.ELEVATION_UNDERWAY:
