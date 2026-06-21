@@ -13,6 +13,22 @@ from navigation import navigate_to_tile, find_resource
 FOOD_CRITICAL = 5
 FOOD_SAFE = 20
 LOOK_INTERVAL = 8
+BROADCAST_INTERVAL = 15
+LEAD_TIMEOUT = 300
+FOLLOW_TIMEOUT = 120
+LEAD_LOOK_INTERVAL = 10
+
+TOWARD_DIRECTION = {
+    0: [],
+    1: ["Forward"],
+    2: ["Forward"],
+    3: ["Right", "Forward"],
+    4: ["Right", "Right", "Forward"],
+    5: ["Right", "Right", "Forward"],
+    6: ["Left", "Left", "Forward"],
+    7: ["Left", "Forward"],
+    8: ["Forward"],
+}
 
 
 class State(Enum):
@@ -20,6 +36,16 @@ class State(Enum):
     EXPLORE = auto()
     COLLECT = auto()
     ELEVATE = auto()
+    LEAD = auto()
+    FOLLOW = auto()
+
+
+def _parse_zappy(text):
+    parts = text.split(":")
+    if len(parts) < 3 or parts[0] != "ZAPPY":
+        return None, None
+    level = int(parts[2]) if parts[2].isdigit() else None
+    return parts[1], level
 
 
 class Brain:
@@ -30,6 +56,11 @@ class Brain:
         self._steps_since_look = 0
         self._look_ready = False
         self._incanting = False
+        self._follow_direction = None
+        self._follow_ticks = 0
+        self._lead_ticks = 0
+        self._broadcast_ticks = 0
+        self._lead_look_ticks = 0
 
     def on_look(self):
         self._look_ready = True
@@ -40,6 +71,17 @@ class Brain:
 
     def on_incantation_success(self):
         self._incanting = False
+
+    def on_broadcast(self, direction, text):
+        msg_type, level = _parse_zappy(text)
+        if msg_type is None or level != self.player.level:
+            return
+        if msg_type == "LEAD" and self.state not in (State.LEAD, State.ELEVATE, State.SURVIVE):
+            if self.state != State.FOLLOW or self._follow_direction != 0:
+                self._follow_direction = direction
+                self._follow_ticks = 0
+                self._action_queue.clear()
+                self.state = State.FOLLOW
 
     def tick(self, send_fn, pending):
         self._update_state()
@@ -57,6 +99,10 @@ class Brain:
             self._collect(send_fn, pending)
         elif self.state == State.ELEVATE:
             self._elevate(pending)
+        elif self.state == State.LEAD:
+            self._lead(send_fn, pending)
+        elif self.state == State.FOLLOW:
+            self._follow(send_fn, pending)
 
     def _update_state(self):
         if self._incanting:
@@ -72,11 +118,20 @@ class Brain:
                 self.state = State.EXPLORE
             return
 
+        if self.state in (State.LEAD, State.FOLLOW):
+            return
+
         missing = self.player.missing_for_elevation()
 
         if self.state == State.ELEVATE:
             if missing:
                 self.state = State.COLLECT
+                return
+            req = self.player.elevation_requirements()
+            if req.get("players", 1) > 1 and not self._incanting:
+                self._lead_ticks = 0
+                self._broadcast_ticks = 0
+                self.state = State.LEAD
             return
 
         if not missing:
@@ -148,6 +203,56 @@ class Brain:
         self._action_queue.append("Incantation")
         self._incanting = True
         self.player.consume_resources(req)
+
+    def _lead(self, send_fn, pending):
+        self._lead_ticks += 1
+        self._broadcast_ticks += 1
+
+        if self._lead_ticks >= LEAD_TIMEOUT:
+            self._lead_ticks = 0
+            self.state = State.COLLECT
+            return
+
+        if self._broadcast_ticks >= BROADCAST_INTERVAL:
+            self._broadcast_ticks = 0
+            send_fn(f"Broadcast ZAPPY:LEAD:{self.player.level}")
+
+        if self._look_ready:
+            self._look_ready = False
+            self._lead_look_ticks = 0
+            req = self.player.elevation_requirements()
+            needed = req.get("players", 1)
+            tile0 = self.player.last_look[0] if self.player.last_look else ""
+            players_on_tile = tile0.split().count("player")
+            if players_on_tile >= needed:
+                for resource, count in req.items():
+                    if resource == "players":
+                        continue
+                    for _ in range(count):
+                        self._action_queue.append(f"Set {resource}")
+                self._action_queue.append("Incantation")
+                self._incanting = True
+                self.player.consume_resources(req)
+                self.state = State.ELEVATE
+                return
+
+        self._lead_look_ticks += 1
+        if self._lead_look_ticks >= LEAD_LOOK_INTERVAL and pending == 0:
+            self._lead_look_ticks = 0
+            send_fn("Look")
+
+    def _follow(self, send_fn, pending):
+        self._follow_ticks += 1
+        if self._follow_ticks >= FOLLOW_TIMEOUT:
+            self._follow_ticks = 0
+            self._follow_direction = None
+            self.state = State.EXPLORE
+            return
+        if self._follow_direction in (0, None) or pending > 0:
+            return
+        moves = TOWARD_DIRECTION.get(self._follow_direction, ["Forward"])
+        self._action_queue.extend(moves)
+        self._follow_direction = None
 
     def _scan_or_wander(self, send_fn, pending):
         if pending == 0:
