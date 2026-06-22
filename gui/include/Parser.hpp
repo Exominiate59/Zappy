@@ -35,4 +35,11 @@ private:
     void parseSeg(std::istringstream &ss, GameState &state);
     void parsePgt(std::istringstream &ss, GameState &state);
     void parsePdr(std::istringstream &ss, GameState &state);
+    void parsePin(std::istringstream &ss, GameState &state);
+    void parsePbc(std::istringstream &ss, GameState &state);
+    void parsePic(std::istringstream &ss, GameState &state);
+    void parsePie(std::istringstream &ss, GameState &state);
+    void parsePex(std::istringstream &ss, GameState &state);
+    void parsePfk(std::istringstream &ss, GameState &state);
+    void parseSmg(std::istringstream &ss, GameState &state);
 };

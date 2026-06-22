@@ -35,6 +35,22 @@ void Network::handshake()
     _socket.setBlocking(false);
 }
 
+void Network::send(const std::string &cmd)
+{
+    const std::string msg = cmd + "\n";
+    std::size_t total = 0;
+
+    while (total < msg.size()) {
+        std::size_t sent = 0;
+        sf::Socket::Status status =
+            _socket.send(msg.data() + total, msg.size() - total, sent);
+        total += sent;
+        if (status != sf::Socket::Status::Done &&
+            status != sf::Socket::Status::Partial)
+            break;
+    }
+}
+
 void Network::poll(Parser &parser, GameState &state)
 {
     char data[4096];

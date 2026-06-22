@@ -60,6 +60,13 @@ void Parser::parseLine(const std::string &line, GameState &state)
     else if (cmd == "seg") parseSeg(ss, state);
     else if (cmd == "pgt") parsePgt(ss, state);
     else if (cmd == "pdr") parsePdr(ss, state);
+    else if (cmd == "pin") parsePin(ss, state);
+    else if (cmd == "pbc") parsePbc(ss, state);
+    else if (cmd == "pic") parsePic(ss, state);
+    else if (cmd == "pie") parsePie(ss, state);
+    else if (cmd == "pex") parsePex(ss, state);
+    else if (cmd == "pfk") parsePfk(ss, state);
+    else if (cmd == "smg") parseSmg(ss, state);
     else
         std::cerr << "[Parser] unknown command: " << cmd << "\n";
 }
@@ -240,4 +247,82 @@ void Parser::parsePdr(std::istringstream &ss, GameState &state)
     if (p.x < 0 || p.x >= static_cast<int>(state.map[p.y].size()))
         return;
     state.map[p.y][p.x].*fields[i] += 1;
+}
+
+void Parser::parsePin(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    int x, y;
+    std::array<int, 7> inv = {};
+
+    if (!(ss >> sid >> x >> y))
+        return;
+    for (int i = 0; i < 7; i++)
+        if (!(ss >> inv[i]))
+            return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    it->second.x         = x;
+    it->second.y         = y;
+    it->second.inventory = inv;
+}
+
+void Parser::parsePbc(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    if (!(ss >> sid))
+        return;
+    std::string text;
+    std::getline(ss, text);
+    if (!text.empty() && text.front() == ' ')
+        text.erase(0, 1);
+    state.broadcasts.push_back({parseId(sid), text});
+}
+
+void Parser::parsePic(std::istringstream &ss, GameState &state)
+{
+    Incantation inc;
+    if (!(ss >> inc.x >> inc.y >> inc.level))
+        return;
+    state.incantations.push_back(inc);
+}
+
+void Parser::parsePie(std::istringstream &ss, GameState &state)
+{
+    int x, y;
+    if (!(ss >> x >> y))
+        return;
+    state.incantations.erase(
+        std::remove_if(state.incantations.begin(), state.incantations.end(),
+            [x, y](const Incantation &inc) { return inc.x == x && inc.y == y; }),
+        state.incantations.end());
+}
+
+void Parser::parsePex(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    (void)state;
+    if (!(ss >> sid))
+        return;
+    (void)parseId(sid);
+}
+
+void Parser::parsePfk(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    (void)state;
+    if (!(ss >> sid))
+        return;
+    (void)parseId(sid);
+}
+
+void Parser::parseSmg(std::istringstream &ss, GameState &state)
+{
+    std::string text;
+    std::getline(ss, text);
+    if (!text.empty() && text.front() == ' ')
+        text.erase(0, 1);
+    if (!text.empty())
+        state.serverMessages.push_back(text);
 }

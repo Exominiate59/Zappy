@@ -24,6 +24,8 @@
 #include "Death.hpp"
 #include "TileInfo.hpp"
 #include "MapInfo.hpp"
+#include "Console.hpp"
+#include "CommandValidator.hpp"
 
 static void usage(const char *bin)
 {
@@ -69,6 +71,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     Frequency frequency(font);
     Legend legend(font);
     TileInfo tileInfo(font);
+    Console console;
+    CommandValidator validator;
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -96,6 +100,12 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
             }
         }
         camera.handleInput(dt);
+        for (const auto &cmd : console.poll()) {
+            if (validator.isValid(cmd))
+                net.send(cmd);
+            else
+                std::cerr << "[GUI] invalid command: " << cmd << "\n";
+        }
         net.poll(parser, state);
 
         window.clear(sf::Color(20, 20, 20));

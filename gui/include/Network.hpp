@@ -17,6 +17,7 @@ public:
     bool connect(const Args &args);
     void handshake();
     void poll(Parser &parser, GameState &state);
+    void send(const std::string &cmd);
 
 private:
     sf::TcpSocket _socket;
