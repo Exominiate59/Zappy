@@ -26,6 +26,7 @@ class Client:
         self._buf = LineBuffer()
         self._pending = 0
         self._alive = True
+        self._incanting = False
         self._line_queue = []
 
     # ------------------------------------------------------------------ #
@@ -49,15 +50,15 @@ class Client:
                 return lines[0]
 
     def handshake(self):
-        welcome = self._recv_line_blocking()
+        welcome = self._recv_handshake_line()
         if welcome != "WELCOME":
             print(f"Expected WELCOME, got: {welcome}", file=sys.stderr)
             sys.exit(1)
 
         self._send_raw(self.team + "\n")
 
-        slot_line = self._recv_line_blocking()
-        world_line = self._recv_line_blocking()
+        slot_line = self._recv_handshake_line()
+        world_line = self._recv_handshake_line()
 
         slot = int(slot_line.strip())
         width, height = map(int, world_line.strip().split())
@@ -99,7 +100,18 @@ class Client:
         # Every other message is a response to a queued command
         self._pending = max(0, self._pending - 1)
 
-        if msg.type == MessageType.LOOK:
+        if msg.type == MessageType.KO and self._incanting:
+            self._incanting = False
+            self.brain.on_incantation_failed()
+            self.send_command("Inventory")
+            return
+
+        if msg.type == MessageType.CURRENT_LEVEL:
+            self._incanting = False
+            self.player.level = msg.data["level"]
+            self.brain.on_incantation_success()
+            print(f"Level up! Now level {self.player.level}")
+        elif msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
 
         elif msg.type == MessageType.INVENTORY:
@@ -118,9 +130,7 @@ class Client:
         self.handshake()
 
         while self._alive:
-            for line in self._line_queue:
-                self._handle_message(parse_line(line))
-            self._line_queue.clear()
+            self._flush_handshake_buffer()
 
             readable, _, _ = select.select([self.sock], [], [], 0.05)
 

@@ -1,0 +1,27 @@
+/*
+** EPITECH PROJECT, 2025
+** G-YEP-400-LIL-4-1-zappy-1
+** File description:
+** Camera.hpp
+*/
+
+#pragma once
+
+#include <SFML/Graphics.hpp>
+
+class Camera {
+public:
+    Camera(sf::RenderWindow &window);
+
+    void handleInput(float dt);
+    void applyTo(sf::RenderWindow &window) const;
+    void resetTo(sf::RenderWindow &window) const;
+    void drawControls(sf::RenderWindow &window, const sf::Font &font) const;
+
+private:
+    sf::View _view;
+    sf::View _uiView;
+
+    static constexpr float SPEED    = 300.f;
+    static constexpr float ZOOM_SPD = 1.5f;
+};
