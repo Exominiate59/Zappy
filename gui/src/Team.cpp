@@ -6,17 +6,45 @@
 */
 
 #include "Team.hpp"
-#include "PlayerList.hpp"
 #include "Layout.hpp"
 #include <sstream>
 
-static const std::vector<sf::Color> TEAM_COLORS = {
-    sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
-    sf::Color(220, 180, 50),  sf::Color(80, 200, 120),
-    sf::Color(180, 80, 220),  sf::Color(220, 130, 50),
-};
+Team::Team(const sf::Font &font)
+    : _font(font),
+      _colors{
+          sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
+          sf::Color(220, 180, 50),  sf::Color(80, 200, 120),
+          sf::Color(180, 80, 220),  sf::Color(220, 130, 50),
+      }
+{
+}
 
-float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+int Team::getMaxLevel(const GameState &state, const std::string &teamName) const
+{
+    int maxLvl = 0;
+    for (const auto &[id, p] : state.players)
+        if (p.team == teamName && p.level > maxLvl)
+            maxLvl = p.level;
+    return maxLvl;
+}
+
+void Team::drawPlayers(sf::RenderWindow &window, const GameState &state,
+    const std::string &teamName, sf::Color color, float panelX, float &y) const
+{
+    for (const auto &[id, p] : state.players) {
+        if (p.team != teamName)
+            continue;
+        std::ostringstream ss;
+        ss << "  #" << id << " (" << p.team << ")  lvl " << p.level;
+        sf::Text text(_font, ss.str(), 11);
+        text.setFillColor(color);
+        text.setPosition(sf::Vector2f(panelX + 14.f, y));
+        window.draw(text);
+        y += 18.f;
+    }
+}
+
+void Team::draw(sf::RenderWindow &window, const GameState &state) const
 {
     const float winW   = static_cast<float>(window.getSize().x);
     const float winH   = static_cast<float>(window.getSize().y);
@@ -33,9 +61,9 @@ float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font
     window.draw(sep);
 
     if (state.teams.empty())
-        return 0.f;
+        return;
 
-    sf::Text title(font, "Teams", 13);
+    sf::Text title(_font, "Teams", 13);
     title.setFillColor(sf::Color(180, 180, 200));
     title.setPosition(sf::Vector2f(panelX + 12.f, 80.f));
     window.draw(title);
@@ -46,24 +74,23 @@ float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font
 
     for (std::size_t i = 0; i < state.teams.size(); i++) {
         const std::string &teamName = state.teams[i];
-        sf::Color color = TEAM_COLORS[i % TEAM_COLORS.size()];
+        sf::Color color = _colors[i % _colors.size()];
 
         sf::RectangleShape box(sf::Vector2f(boxSize, boxSize));
         box.setFillColor(color);
         box.setPosition(sf::Vector2f(panelX + 12.f, y + (teamRowH - boxSize) / 2.f));
         window.draw(box);
 
-        int maxLvl = getTeamMaxLevel(state, teamName);
         std::ostringstream label;
-        label << teamName << "  " << maxLvl << "/8";
+        label << teamName << "  " << getMaxLevel(state, teamName) << "/8";
 
-        sf::Text teamText(font, label.str(), 13);
+        sf::Text teamText(_font, label.str(), 13);
         teamText.setFillColor(sf::Color::White);
-        teamText.setPosition(sf::Vector2f(panelX + 12.f + boxSize + 6.f, y + (teamRowH - 13.f) / 2.f));
+        teamText.setPosition(sf::Vector2f(panelX + 12.f + boxSize + 6.f,
+            y + (teamRowH - 13.f) / 2.f));
         window.draw(teamText);
 
         y += teamRowH;
-        drawTeamPlayers(window, state, font, teamName, color, panelX, y);
+        drawPlayers(window, state, teamName, color, panelX, y);
     }
-    return y;
 }

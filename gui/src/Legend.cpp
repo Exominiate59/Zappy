@@ -12,7 +12,12 @@
 #include <string>
 #include <sstream>
 
-void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const GameState &state)
+Legend::Legend(const sf::Font &font)
+    : _font(font)
+{
+}
+
+void Legend::draw(sf::RenderWindow &window, const GameState &state) const
 {
     static const std::array<std::string, 7> names = {
         "food", "linemate", "deraumere", "sibur",
@@ -49,7 +54,7 @@ void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const Ga
     const float startY  = winH - camH - totalH + 16.f;
     const float startX  = panelX + 8.f;
 
-    sf::Text title(font, "Ressources :", 12);
+    sf::Text title(_font, "Ressources :", 12);
     title.setFillColor(sf::Color(180, 180, 200));
     title.setPosition(sf::Vector2f(startX, startY));
     window.draw(title);
@@ -78,7 +83,7 @@ void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const Ga
 
         std::ostringstream label;
         label << names[i] << " x" << total;
-        sf::Text labelText(font, label.str(), 11);
+        sf::Text labelText(_font, label.str(), 11);
         labelText.setFillColor(sf::Color::White);
         labelText.setPosition(sf::Vector2f(startX + iconSize + 6.f, py + 1.f));
         window.draw(labelText);

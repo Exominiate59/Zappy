@@ -12,6 +12,12 @@
 #include "GameState.hpp"
 #include "Parser.hpp"
 
-sf::TcpSocket *connectToServer(const Args &args);
-void handshake(sf::TcpSocket &socket);
-void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state);
+class Network {
+public:
+    bool connect(const Args &args);
+    void handshake();
+    void poll(Parser &parser, GameState &state);
+
+private:
+    sf::TcpSocket _socket;
+};

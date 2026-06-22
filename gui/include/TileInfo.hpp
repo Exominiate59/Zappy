@@ -8,6 +8,7 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include <array>
 #include "GameState.hpp"
 #include "Item.hpp"
 
@@ -21,4 +22,22 @@ struct ResourceEntry {
     int Tile::*          field;
 };
 
-void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
+class TileInfo {
+public:
+    explicit TileInfo(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    static constexpr std::array<ResourceEntry, 7> RESOURCES = {{
+        { "Nourriture", getHealTexture,          &Tile::food      },
+        { "Linemate",   getPotionTexture,        &Tile::linemate  },
+        { "Deraumere",  getSwordTexture,         &Tile::deraumere },
+        { "Sibur",      getPickaxeTexture,       &Tile::sibur     },
+        { "Mendiane",   getPickaxeVampireTexture, &Tile::mendiane },
+        { "Phiras",     getBotrkTexture,         &Tile::phiras    },
+        { "Thystame",   getInfinitySwordTexture, &Tile::thystame  },
+    }};
+
+    const sf::Font &_font;
+};

@@ -8,35 +8,34 @@
 #include <iostream>
 #include "Network.hpp"
 
-sf::TcpSocket *connectToServer(const Args &args)
+bool Network::connect(const Args &args)
 {
-    auto *socket = new sf::TcpSocket();
     auto ip = sf::IpAddress::resolve(args.host);
 
-    if (!ip || socket->connect(*ip, args.port) != sf::Socket::Status::Done) {
+    if (!ip || _socket.connect(*ip, args.port) != sf::Socket::Status::Done) {
         std::cerr << "Erreur: impossible de se connecter a "
                   << args.host << ":" << args.port << "\n";
-        delete socket;
-        return nullptr;
+        return false;
     }
     std::cout << "Connecte au serveur " << args.host << ":" << args.port << "\n";
-    return socket;
+    return true;
 }
 
-void handshake(sf::TcpSocket &socket)
+void Network::handshake()
 {
     char buf[4096];
     std::size_t received = 0;
 
-    (void)socket.receive(buf, sizeof(buf) - 1, received);
+    (void)_socket.receive(buf, sizeof(buf) - 1, received);
     buf[received] = '\0';
     std::cout << "Serveur: " << buf;
 
     std::string msg = "GRAPHIC\n";
-    (void)socket.send(msg.c_str(), msg.size());
+    (void)_socket.send(msg.c_str(), msg.size());
+    _socket.setBlocking(false);
 }
 
-void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state)
+void Network::poll(Parser &parser, GameState &state)
 {
     char data[4096];
     std::size_t recv = 0;
@@ -44,7 +43,7 @@ void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state)
 
     do {
         recv = 0;
-        status = socket.receive(data, sizeof(data), recv);
+        status = _socket.receive(data, sizeof(data), recv);
         if (status == sf::Socket::Status::Done && recv > 0)
             parser.feed(std::string(data, recv), state);
     } while (status == sf::Socket::Status::Done);

@@ -10,7 +10,12 @@
 #include <sstream>
 #include <iomanip>
 
-void drawTimer(sf::RenderWindow &window, const sf::Font &font, float elapsed)
+Timer::Timer(const sf::Font &font)
+    : _font(font)
+{
+}
+
+void Timer::draw(sf::RenderWindow &window, float elapsed) const
 {
     int minutes = static_cast<int>(elapsed) / 60;
     int seconds = static_cast<int>(elapsed) % 60;
@@ -22,7 +27,7 @@ void drawTimer(sf::RenderWindow &window, const sf::Font &font, float elapsed)
     const float winW   = static_cast<float>(window.getSize().x);
     const float panelX = winW - SIDE_PANEL_W;
 
-    sf::Text timerText(font, ss.str(), 22);
+    sf::Text timerText(_font, ss.str(), 22);
     timerText.setFillColor(sf::Color::White);
     timerText.setPosition(sf::Vector2f(panelX + 12.f, 12.f));
     window.draw(timerText);

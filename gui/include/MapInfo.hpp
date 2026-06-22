@@ -10,4 +10,12 @@
 #include <SFML/Graphics.hpp>
 #include "GameState.hpp"
 
-void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
+class MapInfo {
+public:
+    explicit MapInfo(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    const sf::Font &_font;
+};
