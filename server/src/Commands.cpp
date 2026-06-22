@@ -197,3 +197,63 @@ void cmdBroadcast(Player &sender, const std::string &msg,
         if (c.type == ClientType::GUI)
             sendRaw(c.fd, "pbc #" + std::to_string(sender.id) + " " + msg + "\n");
 }
+
+std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
+    std::vector<Client> &clients, std::vector<Egg> &eggs)
+{
+    bool ejected = false;
+    int dx = 0, dy = 0, K = 0;
+
+    switch (player.orientation) {
+        case NORTH: dy = -1; K = 5; break;
+        case SOUTH: dy =  1; K = 1; break;
+        case EAST:  dx =  1; K = 7; break;
+        case WEST:  dx = -1; K = 3; break;
+    }
+    for (auto &p : players) {
+        if (p.fd == player.fd)
+            continue;
+        if (p.x == player.x && p.y == player.y) {
+            p.x = map.wrap(p.x + dx, map.getWidth());
+            p.y = map.wrap(p.y + dy, map.getHeight());
+            sendRaw(p.fd, "eject: " + std::to_string(K) + "\n");
+            ejected = true;
+        }
+    }
+    auto it = eggs.begin();
+    while (it != eggs.end()) {
+        if (it->x == player.x && it->y == player.y) {
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "edi #" + std::to_string(it->id) + "\n");
+            it = eggs.erase(it);
+            ejected = true;
+        } else {
+            ++it;
+        }
+    }
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pex #" + std::to_string(player.id) + "\n");
+    return ejected ? "ok\n" : "ko\n";
+}
+
+std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
+    std::vector<Client> &clients)
+{
+    Egg egg;
+    egg.id = ++nextEggId;
+    egg.playerId = player.id;
+    egg.x = player.x;
+    egg.y = player.y;
+    egg.teamName = player.teamName;
+    egg.ticksLeft = 600;
+    egg.hatched = false;
+    eggs.push_back(egg);
+
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pfk #" + std::to_string(player.id) + "\n");
+
+    return "ok\n";
+}

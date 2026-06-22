@@ -175,7 +175,7 @@ void SendConnect_nbr(int fd, const Player &p,
 
 void handleAiCmd(Client &client, const std::string &line,
     std::vector<Player> &players, const Config &config, Map &map,
-    std::vector<Client> &clients)
+    std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId)
 {
     Player *p = nullptr;
     for (auto &pl : players) {
@@ -226,6 +226,10 @@ void handleAiCmd(Client &client, const std::string &line,
     } else if (line.substr(0, 10) == "Broadcast ") {
         cmdBroadcast(*p, line.substr(10), players, map, clients);
         sendRaw(client.fd, "ok\n");
+    } else if (line == "Eject") {
+        sendRaw(client.fd, cmdEject(*p, players, map, clients, eggs));
+    } else if (line == "Fork") {
+        sendRaw(client.fd, cmdFork(*p, eggs, nextEggId, clients));
     } else {
         std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
     }

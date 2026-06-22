@@ -30,41 +30,58 @@ class ServerMessage:
         self.data = data
 
 
+def _make(msg_type, line, data=None):
+    return ServerMessage(msg_type, line, data)
+
+
+def _parse_bracket(line):
+    tiles = [t.strip() for t in line[1:-1].split(",")]
+    first = tiles[0] if tiles else ""
+    parts = first.split()
+    if len(parts) == 2 and parts[1].isdigit():
+        return _make(MessageType.INVENTORY, line, {"tiles": tiles})
+    return _make(MessageType.LOOK, line, {"tiles": tiles})
+
+
+def _parse_broadcast(line):
+    rest = line[len("message "):]
+    comma = rest.index(",")
+    return _make(MessageType.BROADCAST, line, {
+        "direction": int(rest[:comma].strip()),
+        "text": rest[comma + 1:].strip(),
+    })
+
+
+def _parse_eject(line):
+    return _make(MessageType.EJECT, line, {
+        "direction": int(line.split(":")[1].strip()),
+    })
+
+
+def _parse_current_level(line):
+    return _make(MessageType.CURRENT_LEVEL, line, {
+        "level": int(line.split(":")[1].strip()),
+    })
+
+
 def parse_line(line):
     line = line.strip()
-
     if line == "WELCOME":
-        return ServerMessage(MessageType.WELCOME, line)
-
+        return _make(MessageType.WELCOME, line)
     if line == "ok":
-        return ServerMessage(MessageType.OK, line)
-
+        return _make(MessageType.OK, line)
     if line == "ko":
-        return ServerMessage(MessageType.KO, line)
-
+        return _make(MessageType.KO, line)
     if line == "dead":
-        return ServerMessage(MessageType.DEAD, line)
-
+        return _make(MessageType.DEAD, line)
     if line == "Elevation underway":
-        return ServerMessage(MessageType.ELEVATION_UNDERWAY, line)
-
+        return _make(MessageType.ELEVATION_UNDERWAY, line)
     if line.startswith("Current level:"):
-        level = int(line.split(":")[1].strip())
-        return ServerMessage(MessageType.CURRENT_LEVEL, line, {"level": level})
-
+        return _parse_current_level(line)
     if line.startswith("message "):
-        # message K, text
-        rest = line[len("message "):]
-        comma = rest.index(",")
-        direction = int(rest[:comma].strip())
-        text = rest[comma + 1:].strip()
-        return ServerMessage(MessageType.BROADCAST, line,
-                             {"direction": direction, "text": text})
-
+        return _parse_broadcast(line)
     if line.startswith("eject:"):
-        direction = int(line.split(":")[1].strip())
-        return ServerMessage(MessageType.EJECT, line, {"direction": direction})
-
+        return _parse_eject(line)
     if line.startswith("[") and line.endswith("]"):
         content = line[1:-1]
         tiles = [t.strip() for t in content.split(",")]
@@ -73,15 +90,11 @@ def parse_line(line):
         return ServerMessage(MessageType.LOOK, line, {"tiles": tiles})
 
     if line.lstrip("-").isdigit():
-        return ServerMessage(MessageType.CONNECT_NBR, line,
-                             {"value": int(line)})
-
-    return ServerMessage(MessageType.UNKNOWN, line)
+        return _make(MessageType.CONNECT_NBR, line, {"value": int(line)})
+    return _make(MessageType.UNKNOWN, line)
 
 
 class LineBuffer:
-    """Accumulates raw socket data and yields complete lines."""
-
     def __init__(self):
         self._buf = ""
 

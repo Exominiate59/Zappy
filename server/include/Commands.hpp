@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 struct Client;
+struct Egg;
 
 std::string cmdForward(Player &player, Map &map);
 std::string cmdRight(Player &player);
@@ -22,3 +23,7 @@ std::string cmdLook(Player &player, Map &map, std::vector<Player> &players);
 int getCmdTicks(const std::string &cmd);
 void cmdBroadcast(Player &sender, const std::string &msg,
     std::vector<Player> &players, Map &map, std::vector<Client> &clients);
+std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
+    std::vector<Client> &clients, std::vector<Egg> &eggs);
+std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
+    std::vector<Client> &clients);
