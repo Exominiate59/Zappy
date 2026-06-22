@@ -54,23 +54,164 @@ void sendAiHandshake(int fd, const Config &config)
         + std::to_string(config.height) + "\n");
 }
 
-void handleHandshake(Client &client, const std::string &line,
+bool handleHandshake(Client &client, const std::string &line,
     const Config &config, Map &map)
 {
     if (line == "GRAPHIC") {
         client.type = ClientType::GUI;
         std::cout << "fd=" << client.fd << " identified as GUI\n";
         sendGui(client, config, map);
-        return;
+        return true;
     }
     for (const auto &team : config.teamNames) {
         if (line == team) {
             client.type = ClientType::AI;
             std::cout << "fd=" << client.fd << " identified as AI (team=" << team << ")\n";
             sendAiHandshake(client.fd, config);
-            return;
+            return true;
         }
     }
     std::cout << "fd=" << client.fd << " unknown handshake: " << line << "\n";
     sendRaw(client.fd, "ko\n");
+    return false;
+}
+
+void sendPnw(const Player &p, std::vector<Client> &clients)
+{
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pnw #" + std::to_string(p.id) + " "
+                + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+                + std::to_string(p.orientation) + " " + std::to_string(p.level)
+                + " " + p.teamName + "\n");
+    }
+}
+
+static Player* findPlayer(int id, std::vector<Player> &players)
+{
+    for (auto &p : players) {
+        if (p.id == id)
+            return &p;
+    }
+    return nullptr;
+}
+
+void sendPpo(int fd, const Player &p)
+{
+    sendRaw(fd, "ppo #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.orientation) + "\n");
+}
+
+void sendPlv(int fd, const Player &p)
+{
+    sendRaw(fd, "plv #" + std::to_string(p.id) + " "
+        + std::to_string(p.level) + "\n");
+}
+
+void sendPin(int fd, const Player &p)
+{
+    sendRaw(fd, "pin #" + std::to_string(p.id) + " "
+        + std::to_string(p.x) + " " + std::to_string(p.y) + " "
+        + std::to_string(p.inventory.food) + " "
+        + std::to_string(p.inventory.linemate) + " "
+        + std::to_string(p.inventory.deraumere) + " "
+        + std::to_string(p.inventory.sibur) + " "
+        + std::to_string(p.inventory.mendiane) + " "
+        + std::to_string(p.inventory.phiras) + " "
+        + std::to_string(p.inventory.thystame) + "\n");
+}
+
+void handleGuiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players, Config &config)
+{
+    if (line == "sgt") {
+        sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
+        return;
+    }
+    if (line.substr(0, 4) == "sst ") {
+        config.freq = std::stoi(line.substr(4));
+        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+        return;
+    }
+    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
+        && line.substr(0, 4) != "pin ")
+        return;
+    int id = std::stoi(line.substr(5));
+    Player *p = findPlayer(id, players);
+    if (!p)
+        return;
+    if (line.substr(0, 4) == "ppo ")
+        sendPpo(client.fd, *p);
+    else if (line.substr(0, 4) == "plv ")
+        sendPlv(client.fd, *p);
+    else if (line.substr(0, 4) == "pin ")
+        sendPin(client.fd, *p);
+}
+
+void SendInventory(int fd, const Player &p)
+{
+    sendRaw(fd, "[food " + std::to_string(p.inventory.food)
+            + ", linemate " + std::to_string(p.inventory.linemate)
+            + ", deraumere " + std::to_string(p.inventory.deraumere)
+            + ", sibur " + std::to_string(p.inventory.sibur)
+            + ", mendiane " + std::to_string(p.inventory.mendiane)
+            + ", phiras " + std::to_string(p.inventory.phiras)
+            + ", thystame " + std::to_string(p.inventory.thystame)
+            + "]\n");
+}
+
+void SendConnect_nbr(int fd, const Player &p,
+    std::vector<Player> &players, const Config &config)
+{
+    int count = 0;
+    for (auto &pl : players) {
+        if (pl.teamName == p.teamName)
+            count++;
+    }
+    int remaining = config.clientsNb - count;
+    sendRaw(fd, std::to_string(remaining) + "\n");
+}
+
+void handleAiCmd(Client &client, const std::string &line,
+    std::vector<Player> &players, const Config &config, Map &map,
+    std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId)
+{
+    Player *p = nullptr;
+    for (auto &pl : players) {
+        if (pl.fd == client.fd) {
+            p = &pl;
+            break;
+        }
+    }
+    if (!p)
+        return;
+    if (line == "Inventory") {
+        SendInventory(client.fd, *p);
+    } else if (line == "Connect_nbr") {
+        SendConnect_nbr(client.fd, *p, players, config);
+    } else if (line == "Forward") {
+        sendRaw(client.fd, cmdForward(*p, map));
+    } else if (line == "Right") {
+        sendRaw(client.fd, cmdRight(*p));
+    } else if (line == "Left") {
+        sendRaw(client.fd, cmdLeft(*p));
+    } else if (line.substr(0, 5) == "Take ") {
+        std::string obj = line.substr(5);
+        sendRaw(client.fd, cmdTake(*p, map, obj));
+    } else if (line.substr(0, 4) == "Set ") {
+        std::string obj = line.substr(4);
+        sendRaw(client.fd, cmdSet(*p, map, obj));
+    } else if (line == "Look") {
+        sendRaw(client.fd, cmdLook(*p, map, players));
+    } else if (line.substr(0, 10) == "Broadcast ") {
+        cmdBroadcast(*p, line.substr(10), players, map, clients);
+        sendRaw(client.fd, "ok\n");
+    } else if (line == "Eject") {
+        sendRaw(client.fd, cmdEject(*p, players, map, clients, eggs));
+    } else if (line == "Fork") {
+        sendRaw(client.fd, cmdFork(*p, eggs, nextEggId, clients));
+    } else {
+        std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+    }
 }
