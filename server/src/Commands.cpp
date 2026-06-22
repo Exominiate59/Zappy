@@ -5,11 +5,11 @@
 ** Commands.cpp
 */
 
-#include "../include/Commands.hpp"
-#include "../include/Tile.hpp"
+#include "Commands.hpp"
+#include "Tile.hpp"
 #include <cmath>
-#include "../include/Protocol.hpp"
-#include "../include/Server.hpp"
+#include "Protocol.hpp"
+#include "Server.hpp"
 
 std::string cmdRight(Player &player)
 {

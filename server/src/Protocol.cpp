@@ -8,8 +8,8 @@
 #include <sstream>
 #include <iostream>
 #include <sys/socket.h>
-#include "../include/Protocol.hpp"
-#include "../include/Server.hpp"
+#include "Protocol.hpp"
+#include "Server.hpp"
 
 void sendRaw(int fd, const std::string &msg)
 {
