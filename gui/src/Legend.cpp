@@ -10,12 +10,17 @@
 #include "Layout.hpp"
 #include <array>
 #include <string>
+#include <sstream>
 
-void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font)
+void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const GameState &state)
 {
     static const std::array<std::string, 7> names = {
         "food", "linemate", "deraumere", "sibur",
         "mendiane", "phiras", "thystame"
+    };
+    static const std::array<int Tile::*, 7> fields = {
+        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
+        &Tile::mendiane, &Tile::phiras, &Tile::thystame
     };
     static const std::array<const sf::Texture *(*)(), 7> getters = {
         getHealTexture, getPotionTexture, getSwordTexture,
@@ -39,8 +44,9 @@ void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font)
     const float rowH    = 18.f;
     const float totalH  = 7 * rowH + 20.f;
 
-    const float camH    = 5 * rowH + 20.f;
-    const float startY  = winH - camH - totalH - 4.f;
+    const float btnH    = 24.f + 12.f;
+    const float camH    = 5 * rowH + 20.f + btnH;
+    const float startY  = winH - camH - totalH + 16.f;
     const float startX  = panelX + 8.f;
 
     sf::Text title(font, "Ressources :", 12);
@@ -65,9 +71,16 @@ void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font)
             window.draw(dot);
         }
 
-        sf::Text label(font, names[i], 11);
-        label.setFillColor(sf::Color::White);
-        label.setPosition(sf::Vector2f(startX + iconSize + 6.f, py + 1.f));
-        window.draw(label);
+        int total = 0;
+        for (const auto &row : state.map)
+            for (const auto &tile : row)
+                total += tile.*fields[i];
+
+        std::ostringstream label;
+        label << names[i] << " x" << total;
+        sf::Text labelText(font, label.str(), 11);
+        labelText.setFillColor(sf::Color::White);
+        labelText.setPosition(sf::Vector2f(startX + iconSize + 6.f, py + 1.f));
+        window.draw(labelText);
     }
 }

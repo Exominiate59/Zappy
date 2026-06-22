@@ -50,15 +50,15 @@ class Client:
                 return lines[0]
 
     def handshake(self):
-        welcome = self._recv_handshake_line()
+        welcome = self._recv_line_blocking()
         if welcome != "WELCOME":
             print(f"Expected WELCOME, got: {welcome}", file=sys.stderr)
             sys.exit(1)
 
         self._send_raw(self.team + "\n")
 
-        slot_line = self._recv_handshake_line()
-        world_line = self._recv_handshake_line()
+        slot_line = self._recv_line_blocking()
+        world_line = self._recv_line_blocking()
 
         slot = int(slot_line.strip())
         width, height = map(int, world_line.strip().split())

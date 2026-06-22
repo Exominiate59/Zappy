@@ -11,6 +11,8 @@
 #include <string>
 #include "GameState.hpp"
 
+static constexpr float PLAYER_ROW_H = 18.f;
+
 void drawTeamPlayers(sf::RenderWindow &window, const GameState &state,
     const sf::Font &font, const std::string &teamName,
     sf::Color color, float panelX, float &y);
