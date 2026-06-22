@@ -16,12 +16,19 @@ public:
     void handleInput(float dt);
     void applyTo(sf::RenderWindow &window) const;
     void resetTo(sf::RenderWindow &window) const;
+    void resetView(sf::RenderWindow &window);
     void drawControls(sf::RenderWindow &window, const sf::Font &font) const;
+    void drawResetButton(sf::RenderWindow &window, const sf::Font &font) const;
+    bool isResetButtonClicked(sf::RenderWindow &window, sf::Vector2i pos) const;
+    sf::Vector2f mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const;
 
 private:
+    static sf::FloatRect getResetButtonRect(sf::RenderWindow &window);
+
     sf::View _view;
     sf::View _uiView;
 
+    static constexpr float BTN_H    = 24.f;
     static constexpr float SPEED    = 300.f;
     static constexpr float ZOOM_SPD = 1.5f;
 };

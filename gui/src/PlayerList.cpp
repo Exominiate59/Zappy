@@ -9,8 +9,6 @@
 #include "Layout.hpp"
 #include <sstream>
 
-static constexpr float PLAYER_ROW_H = 18.f;
-
 int getTeamMaxLevel(const GameState &state, const std::string &teamName)
 {
     int maxLvl = 0;
