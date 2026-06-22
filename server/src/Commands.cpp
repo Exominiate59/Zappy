@@ -167,6 +167,12 @@ int getCmdTicks(const std::string &cmd)
 {
     if (cmd == "Incantation")
         return 300;
+    if (cmd == "Fork")
+        return 42;
+    if (cmd == "Inventory")
+        return 1;
+    if (cmd == "Connect_nbr")
+        return 0;
     return 7;
 }
 
