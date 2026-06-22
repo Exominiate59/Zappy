@@ -5,13 +5,25 @@
 ** Team.hpp
 */
 
-
 #pragma once
 
-#include "GameState.hpp"
 #include <SFML/Graphics.hpp>
+#include <string>
+#include <vector>
+#include "GameState.hpp"
 
+class Team {
+public:
+    explicit Team(const sf::Font &font);
 
-float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font);
-void drawTimer(sf::RenderWindow &window, const sf::Font &font, float elapsed);
+    void draw(sf::RenderWindow &window, const GameState &state) const;
 
+private:
+    int  getMaxLevel(const GameState &state, const std::string &teamName) const;
+    void drawPlayers(sf::RenderWindow &window, const GameState &state,
+        const std::string &teamName, sf::Color color,
+        float panelX, float &y) const;
+
+    const sf::Font &_font;
+    std::vector<sf::Color> _colors;
+};

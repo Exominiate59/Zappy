@@ -9,4 +9,12 @@
 
 #include <SFML/Graphics.hpp>
 
-void drawTimer(sf::RenderWindow &window, const sf::Font &font, float elapsed);
+class Timer {
+public:
+    explicit Timer(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, float elapsed) const;
+
+private:
+    const sf::Font &_font;
+};

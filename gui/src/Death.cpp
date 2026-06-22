@@ -10,7 +10,7 @@
 #include "Death.hpp"
 #include "Layout.hpp"
 
-void drawDyingPlayers(sf::RenderWindow &window, GameState &state, float dt)
+void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
 {
     if (state.width == 0 || state.height == 0)
         return;

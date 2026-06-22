@@ -24,6 +24,8 @@
 #include "Death.hpp"
 #include "TileInfo.hpp"
 #include "MapInfo.hpp"
+#include "Console.hpp"
+#include "CommandValidator.hpp"
 
 static void usage(const char *bin)
 {
@@ -50,10 +52,8 @@ std::optional<Args> parseArgs(int argc, char **argv)
 }
 
 
-static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
+static void gameLoop(sf::RenderWindow &window, Network &net)
 {
-    socket.setBlocking(false);
-
     GameState state;
     Parser parser;
     sf::Font font;
@@ -61,6 +61,18 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     sf::Clock timerClock;
     Camera camera(window);
     (void)font.openFromFile(FONT_PATH);
+    Map map;
+    Eggs eggs;
+    PlayerRenderer players(font);
+    Death death;
+    Timer timer(font);
+    Team teams(font);
+    MapInfo mapInfo(font);
+    Frequency frequency(font);
+    Legend legend(font);
+    TileInfo tileInfo(font);
+    Console console;
+    CommandValidator validator;
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -88,25 +100,31 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
             }
         }
         camera.handleInput(dt);
-        readServer(socket, parser, state);
+        for (const auto &cmd : console.poll()) {
+            if (validator.isValid(cmd))
+                net.send(cmd);
+            else
+                std::cerr << "[GUI] invalid command: " << cmd << "\n";
+        }
+        net.poll(parser, state);
 
         window.clear(sf::Color(20, 20, 20));
 
         camera.applyTo(window);
-        drawMap(window, state);
-        drawEggs(window, state);
-        drawPlayers(window, state);
-        drawDyingPlayers(window, state, dt);
-        drawLevelPlayers(window, state, font);
-        drawPlayerCountBadges(window, state, font);
+        map.draw(window, state);
+        eggs.draw(window, state);
+        players.draw(window, state);
+        death.draw(window, state, dt);
+        players.drawLevels(window, state);
+        players.drawCountBadges(window, state);
 
         camera.resetTo(window);
-        drawTileInfo(window, state, font);
-        drawTeams(window, state, font);
-        drawMapInfo(window, state, font);
-        drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
-        drawFrequency(window, font, state);
-        drawResourceLegend(window, font, state);
+        tileInfo.draw(window, state);
+        teams.draw(window, state);
+        mapInfo.draw(window, state);
+        timer.draw(window, timerClock.getElapsedTime().asSeconds());
+        frequency.draw(window, state);
+        legend.draw(window, state);
         camera.drawControls(window, font);
         camera.drawResetButton(window, font);
 
@@ -127,16 +145,15 @@ int main(int argc, char **argv)
     if (!args)
         return 84;
 
-    auto *socket = connectToServer(*args);
-    if (!socket)
+    Network net;
+    if (!net.connect(*args))
         return 84;
 
-    handshake(*socket);
+    net.handshake();
 
     sf::RenderWindow window(sf::VideoMode({1280, 720}), "Zappy GUI");
     window.setFramerateLimit(60);
-    gameLoop(window, *socket);
+    gameLoop(window, net);
 
-    delete socket;
     return 0;
 }

@@ -10,4 +10,12 @@
 #include <SFML/Graphics.hpp>
 #include "GameState.hpp"
 
-void drawFrequency(sf::RenderWindow &window, const sf::Font &font, const GameState &state);
+class Frequency {
+public:
+    explicit Frequency(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    const sf::Font &_font;
+};
