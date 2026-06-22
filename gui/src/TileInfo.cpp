@@ -6,20 +6,15 @@
 */
 
 #include "TileInfo.hpp"
-#include <array>
 #include <string>
 #include <sstream>
 
-static const std::array<ResourceEntry, 7> RESOURCES = {{
-    { "Nourriture",  getHealTexture,             &Tile::food      },
-    { "Linemate",    getPotionTexture,            &Tile::linemate  },
-    { "Deraumere",   getSwordTexture,             &Tile::deraumere },
-    { "Sibur",       getPickaxeTexture,           &Tile::sibur     },
-    { "Mendiane",    getPickaxeVampireTexture,    &Tile::mendiane  },
-    { "Phiras",      getBotrkTexture,             &Tile::phiras    },
-    { "Thystame",    getInfinitySwordTexture,     &Tile::thystame  },
-}};
-void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+TileInfo::TileInfo(const sf::Font &font)
+    : _font(font)
+{
+}
+
+void TileInfo::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (!state.selectedTile)
         return;
@@ -52,7 +47,7 @@ void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Fo
 
     std::ostringstream title;
     title << "Case (" << tx << ", " << ty << ")";
-    sf::Text titleText(font, title.str(), 13);
+    sf::Text titleText(_font, title.str(), 13);
     titleText.setFillColor(sf::Color::White);
     titleText.setStyle(sf::Text::Bold);
     titleText.setPosition(sf::Vector2f(PAD * 2, y));
@@ -80,7 +75,7 @@ void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Fo
 
         std::ostringstream line;
         line << res.name << ": " << count;
-        sf::Text text(font, line.str(), 12);
+        sf::Text text(_font, line.str(), 12);
         text.setFillColor(count > 0 ? sf::Color::White : sf::Color(120, 120, 120));
         text.setPosition(sf::Vector2f(PAD * 2 + 18.f, y));
         window.draw(text);
@@ -90,7 +85,7 @@ void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Fo
     if (playerCount > 0) {
         std::ostringstream pl;
         pl << "Joueurs: " << playerCount;
-        sf::Text pText(font, pl.str(), 12);
+        sf::Text pText(_font, pl.str(), 12);
         pText.setFillColor(sf::Color(180, 220, 255));
         pText.setPosition(sf::Vector2f(PAD * 2, y));
         window.draw(pText);

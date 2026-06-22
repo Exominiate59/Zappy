@@ -11,7 +11,12 @@
 #include <array>
 #include <string>
 
-void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+MapInfo::MapInfo(const sf::Font &font)
+    : _font(font)
+{
+}
+
+void MapInfo::draw(sf::RenderWindow &window, const GameState &state) const
 {
     const float panelX  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
     const float winH    = static_cast<float>(window.getSize().y);
@@ -26,7 +31,7 @@ void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Fon
 
     float y = legendY - infoH - 8.f;
 
-    sf::Text title(font, "Map", 13);
+    sf::Text title(_font, "Map", 13);
     title.setFillColor(sf::Color(180, 180, 200));
     title.setPosition(sf::Vector2f(startX, y));
     window.draw(title);
@@ -55,7 +60,7 @@ void drawMapInfo(sf::RenderWindow &window, const GameState &state, const sf::Fon
     }
 
     for (const auto &line : lines) {
-        sf::Text text(font, line, 11);
+        sf::Text text(_font, line, 11);
         text.setFillColor(sf::Color::White);
         text.setPosition(sf::Vector2f(startX, y));
         window.draw(text);

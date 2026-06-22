@@ -9,7 +9,7 @@
 #include "Eggs.hpp"
 #include "Layout.hpp"
 
-void drawEggs(sf::RenderWindow &window, const GameState &state)
+void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;

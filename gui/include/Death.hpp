@@ -10,4 +10,7 @@
 #include <SFML/Graphics.hpp>
 #include "GameState.hpp"
 
-void drawDyingPlayers(sf::RenderWindow &window, GameState &state, float dt);
+class Death {
+public:
+    void draw(sf::RenderWindow &window, GameState &state, float dt) const;
+};
