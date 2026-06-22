@@ -81,11 +81,25 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     Player p;
     p.id = ++_nextId;
     p.fd = client.fd;
-    p.x = rand() % _config.width;
-    p.y = rand() % _config.height;
     p.orientation = static_cast<Orientation>(rand() % 4 + 1);
     p.level = 1;
     p.teamName = line;
+
+    auto it = std::find_if(_eggs.begin(), _eggs.end(),
+        [&line](const Egg &e) { return e.hatched && e.teamName == line; });
+    if (it != _eggs.end()) {
+        p.x = it->x;
+        p.y = it->y;
+        int eggId = it->id;
+        _eggs.erase(it);
+        for (auto &c : _clients)
+            if (c.type == ClientType::GUI)
+                sendRaw(c.fd, "ebo #" + std::to_string(eggId) + "\n");
+    } else {
+        p.x = rand() % _config.width;
+        p.y = rand() % _config.height;
+    }
+
     _players.push_back(p);
     std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
         << " team=" << p.teamName << "\n";
@@ -144,7 +158,7 @@ void Server::_tick()
             continue;
         c.cmdQueue[0].ticksLeft--;
         if (c.cmdQueue[0].ticksLeft <= 0) {
-            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map);
+            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map, _clients, _eggs, _nextEggId);
             c.cmdQueue.erase(c.cmdQueue.begin());
         }
     }
@@ -158,6 +172,17 @@ void Server::_tick()
                 sendRaw(p.fd, "dead\n");
                 deadFds.push_back(p.fd);
             }
+        }
+    }
+    for (auto &e : _eggs) {
+        if (e.hatched)
+            continue;
+        e.ticksLeft--;
+        if (e.ticksLeft <= 0) {
+            e.hatched = true;
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "eht #" + std::to_string(e.id) + "\n");
         }
     }
     for (int fd : deadFds)

@@ -59,12 +59,5 @@ class Player:
                 missing[resource] = needed - have
         return missing
 
-    def elevation_requirements(self):
-        return ELEVATION_REQUIREMENTS.get(self.level, {})
-
-    def consume_resources(self, req: dict):
-        for resource, count in req.items():
-            if resource == "players":
-                continue
-            if resource in self.inventory:
-                self.inventory[resource] = max(0, self.inventory[resource] - count)
+    def is_starving(self):
+        return self.inventory["food"] <= 5

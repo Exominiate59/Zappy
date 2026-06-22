@@ -31,6 +31,16 @@ struct Client {
     std::vector<PendingCmd> cmdQueue;
 };
 
+struct Egg {
+    int id;
+    int playerId;
+    int x;
+    int y;
+    std::string teamName;
+    int ticksLeft;
+    bool hatched;
+};
+
 class Server {
     public:
         explicit Server(const Config &config);
@@ -52,6 +62,8 @@ class Server {
         int _serverFd;
         std::vector<Client> _clients;
         std::vector<Player> _players;
+        std::vector<Egg> _eggs;
+        int _nextEggId = 0;
         int _nextId = 0;
         int _respawnCounter = 0;
 };
