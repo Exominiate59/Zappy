@@ -170,6 +170,9 @@ void Server::_tick()
             p.foodTicks = 126;
             if (p.inventory.food <= 0) {
                 sendRaw(p.fd, "dead\n");
+                for (auto &c : _clients)
+                    if (c.type == ClientType::GUI)
+                        sendRaw(c.fd, "pdi #" + std::to_string(p.id) + "\n");
                 deadFds.push_back(p.fd);
             }
         }

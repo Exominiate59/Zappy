@@ -192,16 +192,35 @@ void handleAiCmd(Client &client, const std::string &line,
         SendConnect_nbr(client.fd, *p, players, config);
     } else if (line == "Forward") {
         sendRaw(client.fd, cmdForward(*p, map));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line == "Right") {
         sendRaw(client.fd, cmdRight(*p));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line == "Left") {
         sendRaw(client.fd, cmdLeft(*p));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line.substr(0, 5) == "Take ") {
         std::string obj = line.substr(5);
-        sendRaw(client.fd, cmdTake(*p, map, obj));
+        std::string res = cmdTake(*p, map, obj);
+        sendRaw(client.fd, res);
+        if (res == "ok\n")
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + obj + "\n");
     } else if (line.substr(0, 4) == "Set ") {
         std::string obj = line.substr(4);
-        sendRaw(client.fd, cmdSet(*p, map, obj));
+        std::string res = cmdSet(*p, map, obj);
+        sendRaw(client.fd, res);
+        if (res == "ok\n")
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + obj + "\n");
     } else if (line == "Look") {
         sendRaw(client.fd, cmdLook(*p, map, players));
     } else if (line.substr(0, 10) == "Broadcast ") {

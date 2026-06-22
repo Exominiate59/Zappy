@@ -95,14 +95,6 @@ class Client:
             return
 
         if msg.type == MessageType.BROADCAST:
-            self.brain.on_broadcast(msg.data["direction"], msg.data["text"])
-            return
-
-        if msg.type == MessageType.ELEVATION_UNDERWAY:
-            self._incanting = True
-            return
-
-        if msg.type == MessageType.BROADCAST:
             return
 
         # Every other message is a response to a queued command
@@ -132,13 +124,6 @@ class Client:
     # ------------------------------------------------------------------ #
     #  Main loop                                                           #
     # ------------------------------------------------------------------ #
-
-    def _flush_handshake_buffer(self):
-        """Process any lines that arrived during the handshake but were
-        buffered and not yet dispatched."""
-        while self._line_queue:
-            line = self._line_queue.pop(0)
-            self._handle_message(parse_line(line))
 
     def run(self):
         self.connect()
