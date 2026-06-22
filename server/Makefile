@@ -8,7 +8,7 @@
 NAME	= zappy_server
 
 CXX		= g++
-CXXFLAGS = -Wall -Wextra -Werror -std=c++17
+CXXFLAGS = -Wall -Wextra -Werror -std=c++17 -I include
 
 SRC		= src/main.cpp \
 		src/ArgsParse.cpp \
