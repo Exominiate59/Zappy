@@ -95,6 +95,14 @@ class Client:
             return
 
         if msg.type == MessageType.BROADCAST:
+            self.brain.on_broadcast(msg.data["direction"], msg.data["text"])
+            return
+
+        if msg.type == MessageType.ELEVATION_UNDERWAY:
+            self._incanting = True
+            return
+
+        if msg.type == MessageType.BROADCAST:
             return
 
         # Every other message is a response to a queued command
