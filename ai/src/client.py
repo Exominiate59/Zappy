@@ -50,15 +50,15 @@ class Client:
                 return lines[0]
 
     def handshake(self):
-        welcome = self._recv_handshake_line()
+        welcome = self._recv_line_blocking()
         if welcome != "WELCOME":
             print(f"Expected WELCOME, got: {welcome}", file=sys.stderr)
             sys.exit(1)
 
         self._send_raw(self.team + "\n")
 
-        slot_line = self._recv_handshake_line()
-        world_line = self._recv_handshake_line()
+        slot_line = self._recv_line_blocking()
+        world_line = self._recv_line_blocking()
 
         slot = int(slot_line.strip())
         width, height = map(int, world_line.strip().split())
@@ -132,6 +132,13 @@ class Client:
     # ------------------------------------------------------------------ #
     #  Main loop                                                           #
     # ------------------------------------------------------------------ #
+
+    def _flush_handshake_buffer(self):
+        """Process any lines that arrived during the handshake but were
+        buffered and not yet dispatched."""
+        while self._line_queue:
+            line = self._line_queue.pop(0)
+            self._handle_message(parse_line(line))
 
     def run(self):
         self.connect()
