@@ -8,5 +8,6 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include "GameState.hpp"
 
-void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font);
+void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font, const GameState &state);

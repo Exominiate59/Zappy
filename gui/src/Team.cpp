@@ -16,7 +16,7 @@ static const std::vector<sf::Color> TEAM_COLORS = {
     sf::Color(180, 80, 220),  sf::Color(220, 130, 50),
 };
 
-void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+float drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
 {
     const float winW   = static_cast<float>(window.getSize().x);
     const float winH   = static_cast<float>(window.getSize().y);
@@ -33,7 +33,7 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
     window.draw(sep);
 
     if (state.teams.empty())
-        return;
+        return 0.f;
 
     sf::Text title(font, "Teams", 13);
     title.setFillColor(sf::Color(180, 180, 200));
@@ -65,4 +65,5 @@ void drawTeams(sf::RenderWindow &window, const GameState &state, const sf::Font 
         y += teamRowH;
         drawTeamPlayers(window, state, font, teamName, color, panelX, y);
     }
+    return y;
 }

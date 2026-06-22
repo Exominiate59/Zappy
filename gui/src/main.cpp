@@ -21,6 +21,9 @@
 #include "Frequency.hpp"
 #include "Camera.hpp"
 #include "Legend.hpp"
+#include "Death.hpp"
+#include "TileInfo.hpp"
+#include "MapInfo.hpp"
 
 static void usage(const char *bin)
 {
@@ -65,6 +68,24 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
+            if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
+                if (click->button == sf::Mouse::Button::Left) {
+                    if (camera.isResetButtonClicked(window, click->position)) {
+                        camera.resetView(window);
+                    } else if (state.width > 0 && state.height > 0) {
+                        const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
+                        const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+                        const float tileW = mapW / state.width;
+                        const float tileH = static_cast<float>(window.getSize().y) / state.height;
+                        const int tx = static_cast<int>(world.x / tileW);
+                        const int ty = static_cast<int>(world.y / tileH);
+                        if (tx >= 0 && tx < state.width && ty >= 0 && ty < state.height)
+                            state.selectedTile = {tx, ty};
+                        else
+                            state.selectedTile = std::nullopt;
+                    }
+                }
+            }
         }
         camera.handleInput(dt);
         readServer(socket, parser, state);
@@ -75,14 +96,19 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         drawMap(window, state);
         drawEggs(window, state);
         drawPlayers(window, state);
+        drawDyingPlayers(window, state, dt);
         drawLevelPlayers(window, state, font);
+        drawPlayerCountBadges(window, state, font);
 
         camera.resetTo(window);
+        drawTileInfo(window, state, font);
         drawTeams(window, state, font);
+        drawMapInfo(window, state, font);
         drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
         drawFrequency(window, font, state);
-        drawResourceLegend(window, font);
+        drawResourceLegend(window, font, state);
         camera.drawControls(window, font);
+        camera.drawResetButton(window, font);
 
         window.display();
     }

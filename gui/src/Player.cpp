@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <vector>
+#include <map>
+#include <utility>
+#include <string>
 #include "Player.hpp"
 #include "Layout.hpp"
 
@@ -48,6 +51,43 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
         circle.setOrigin(sf::Vector2f(radius, radius));
         circle.setPosition(sf::Vector2f(cx, cy));
         window.draw(circle);
+    }
+}
+
+void drawPlayerCountBadges(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+{
+    if (state.width == 0 || state.height == 0)
+        return;
+
+    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW = mapW / state.width;
+    const float tileH = static_cast<float>(window.getSize().y) / state.height;
+
+    
+    std::map<std::pair<int,int>, int> counts;
+    for (const auto &[id, p] : state.players)
+        counts[{p.x, p.y}]++;
+
+    for (const auto &[pos, count] : counts) {
+        if (count < 2) continue;
+
+        const float tileX = pos.first  * tileW;
+        const float tileY = pos.second * tileH;
+
+        const float bx = tileX + tileW - 14.f;
+        const float by = tileY + 2.f;
+
+        sf::RectangleShape badge(sf::Vector2f(12.f, 12.f));
+        badge.setFillColor(sf::Color(220, 60, 60, 230));
+        badge.setPosition(sf::Vector2f(bx, by));
+        window.draw(badge);
+
+        sf::Text text(font, std::to_string(count), 9);
+        text.setFillColor(sf::Color::White);
+        const sf::FloatRect b = text.getLocalBounds();
+        text.setOrigin(sf::Vector2f(b.size.x / 2.f, b.size.y / 2.f));
+        text.setPosition(sf::Vector2f(bx + 6.f, by + 5.f));
+        window.draw(text);
     }
 }
 
