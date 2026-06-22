@@ -33,4 +33,6 @@ private:
     void parseSgt(std::istringstream &ss, GameState &state);
     void parseSst(std::istringstream &ss, GameState &state);
     void parseSeg(std::istringstream &ss, GameState &state);
+    void parsePgt(std::istringstream &ss, GameState &state);
+    void parsePdr(std::istringstream &ss, GameState &state);
 };

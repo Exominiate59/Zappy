@@ -58,6 +58,8 @@ void Parser::parseLine(const std::string &line, GameState &state)
     else if (cmd == "sgt") parseSgt(ss, state);
     else if (cmd == "sst") parseSst(ss, state);
     else if (cmd == "seg") parseSeg(ss, state);
+    else if (cmd == "pgt") parsePgt(ss, state);
+    else if (cmd == "pdr") parsePdr(ss, state);
     else
         std::cerr << "[Parser] unknown command: " << cmd << "\n";
 }
@@ -192,4 +194,50 @@ void Parser::parseSeg(std::istringstream &ss, GameState &state)
 {
     (void)ss;
     (void)state;
+}
+
+void Parser::parsePgt(std::istringstream &ss, GameState &state)
+{
+    static int Tile::* const fields[7] = {
+        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
+        &Tile::mendiane, &Tile::phiras, &Tile::thystame
+    };
+    std::string sid;
+    int i;
+
+    if (!(ss >> sid >> i) || i < 0 || i > 6)
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    const Player &p = it->second;
+    if (p.y < 0 || p.y >= static_cast<int>(state.map.size()))
+        return;
+    if (p.x < 0 || p.x >= static_cast<int>(state.map[p.y].size()))
+        return;
+    int &count = state.map[p.y][p.x].*fields[i];
+    if (count > 0)
+        count--;
+}
+
+void Parser::parsePdr(std::istringstream &ss, GameState &state)
+{
+    static int Tile::* const fields[7] = {
+        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
+        &Tile::mendiane, &Tile::phiras, &Tile::thystame
+    };
+    std::string sid;
+    int i;
+
+    if (!(ss >> sid >> i) || i < 0 || i > 6)
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    const Player &p = it->second;
+    if (p.y < 0 || p.y >= static_cast<int>(state.map.size()))
+        return;
+    if (p.x < 0 || p.x >= static_cast<int>(state.map[p.y].size()))
+        return;
+    state.map[p.y][p.x].*fields[i] += 1;
 }
