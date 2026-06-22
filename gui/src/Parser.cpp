@@ -1,0 +1,188 @@
+/*
+** EPITECH PROJECT, 2025
+** G-YEP-400-LIL-4-1-zappy-1
+** File description:
+** Parser.cpp
+*/
+
+#include "Parser.hpp"
+#include <stdexcept>
+#include <algorithm>
+
+static int parseId(const std::string &sid)
+{
+    if (sid.size() < 2 || sid[0] != '#')
+        throw std::invalid_argument("bad id: " + sid);
+    return std::stoi(sid.substr(1));
+}
+
+void Parser::feed(const std::string &data, GameState &state)
+{
+    _buffer += data;
+
+    std::size_t pos;
+    while ((pos = _buffer.find('\n')) != std::string::npos) {
+        std::string line = _buffer.substr(0, pos);
+        _buffer.erase(0, pos + 1);
+
+        if (line.empty())
+            continue;
+
+        try {
+            parseLine(line, state);
+        } catch (const std::exception &) {
+        }
+    }
+
+    if (_buffer.size() > 65536)
+        _buffer.clear();
+}
+
+void Parser::parseLine(const std::string &line, GameState &state)
+{
+    std::istringstream ss(line);
+    std::string cmd;
+    ss >> cmd;
+
+    if      (cmd == "msz") parseMsz(ss, state);
+    else if (cmd == "bct") parseBct(ss, state);
+    else if (cmd == "tna") parseTna(ss, state);
+    else if (cmd == "pnw") parsePnw(ss, state);
+    else if (cmd == "ppo") parsePpo(ss, state);
+    else if (cmd == "plv") parsePlv(ss, state);
+    else if (cmd == "pdi") parsePdi(ss, state);
+    else if (cmd == "enw") parseEnw(ss, state);
+    else if (cmd == "ebo") parseEbo(ss, state);
+    else if (cmd == "edi") parseEdi(ss, state);
+    else if (cmd == "sgt") parseSgt(ss, state);
+    else if (cmd == "sst") parseSst(ss, state);
+    else if (cmd == "seg") parseSeg(ss, state);
+}
+
+void Parser::parseMsz(std::istringstream &ss, GameState &state)
+{
+    int w, h;
+    if (!(ss >> w >> h) || w <= 0 || h <= 0)
+        return;
+    state.width  = w;
+    state.height = h;
+    state.map.assign(state.height, std::vector<Tile>(state.width));
+}
+
+void Parser::parseBct(std::istringstream &ss, GameState &state)
+{
+    int x, y;
+    if (!(ss >> x >> y))
+        return;
+    if (y < 0 || y >= static_cast<int>(state.map.size()))
+        return;
+    if (x < 0 || x >= static_cast<int>(state.map[y].size()))
+        return;
+    if (!(ss >> state.map[y][x].food
+             >> state.map[y][x].linemate
+             >> state.map[y][x].deraumere
+             >> state.map[y][x].sibur
+             >> state.map[y][x].mendiane
+             >> state.map[y][x].phiras
+             >> state.map[y][x].thystame))
+        return;
+}
+
+void Parser::parseTna(std::istringstream &ss, GameState &state)
+{
+    std::string name;
+    if (!(ss >> name))
+        return;
+    if (std::find(state.teams.begin(), state.teams.end(), name) == state.teams.end()) {
+        state.teams.push_back(name);
+        std::sort(state.teams.begin(), state.teams.end());
+    }
+}
+
+void Parser::parsePnw(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    Player p;
+    if (!(ss >> sid >> p.x >> p.y >> p.orientation >> p.level >> p.team))
+        return;
+    p.id = parseId(sid);
+    state.players[p.id] = p;
+}
+
+void Parser::parsePpo(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    int x, y, o;
+    if (!(ss >> sid >> x >> y >> o))
+        return;
+    int id = parseId(sid);
+    if (state.players.count(id)) {
+        state.players[id].x           = x;
+        state.players[id].y           = y;
+        state.players[id].orientation = o;
+    }
+}
+
+void Parser::parsePlv(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    int level;
+    if (!(ss >> sid >> level))
+        return;
+    int id = parseId(sid);
+    if (state.players.count(id))
+        state.players[id].level = level;
+}
+
+void Parser::parsePdi(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    if (!(ss >> sid))
+        return;
+    state.players.erase(parseId(sid));
+}
+
+void Parser::parseEnw(std::istringstream &ss, GameState &state)
+{
+    std::string seid, snid;
+    Egg e;
+    if (!(ss >> seid >> snid >> e.x >> e.y))
+        return;
+    e.id       = parseId(seid);
+    e.playerId = parseId(snid);
+    state.eggs[e.id] = e;
+}
+
+void Parser::parseEbo(std::istringstream &ss, GameState &state)
+{
+    std::string seid;
+    if (!(ss >> seid))
+        return;
+    state.eggs.erase(parseId(seid));
+}
+
+void Parser::parseEdi(std::istringstream &ss, GameState &state)
+{
+    std::string seid;
+    if (!(ss >> seid))
+        return;
+    state.eggs.erase(parseId(seid));
+}
+
+void Parser::parseSgt(std::istringstream &ss, GameState &state)
+{
+    if (!(ss >> state.timeUnit))
+        return;
+}
+
+void Parser::parseSst(std::istringstream &ss, GameState &state)
+{
+    if (!(ss >> state.timeUnit))
+        return;
+}
+
+void Parser::parseSeg(std::istringstream &ss, GameState &state)
+{
+    (void)ss;
+    (void)state;
+}
