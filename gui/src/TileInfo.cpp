@@ -19,7 +19,6 @@ static const std::array<ResourceEntry, 7> RESOURCES = {{
     { "Phiras",      getBotrkTexture,             &Tile::phiras    },
     { "Thystame",    getInfinitySwordTexture,     &Tile::thystame  },
 }};
-
 void drawTileInfo(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
 {
     if (!state.selectedTile)

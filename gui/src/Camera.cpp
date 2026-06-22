@@ -53,9 +53,7 @@ sf::Vector2f Camera::mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixe
     return window.mapPixelToCoords(pixel, _view);
 }
 
-static constexpr float BTN_H = 24.f;
-
-static sf::FloatRect getResetButtonRect(sf::RenderWindow &window)
+sf::FloatRect Camera::getResetButtonRect(sf::RenderWindow &window)
 {
     const float winW = static_cast<float>(window.getSize().x);
     const float winH = static_cast<float>(window.getSize().y);

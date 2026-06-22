@@ -23,9 +23,12 @@ public:
     sf::Vector2f mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const;
 
 private:
+    static sf::FloatRect getResetButtonRect(sf::RenderWindow &window);
+
     sf::View _view;
     sf::View _uiView;
 
+    static constexpr float BTN_H    = 24.f;
     static constexpr float SPEED    = 300.f;
     static constexpr float ZOOM_SPD = 1.5f;
 };
