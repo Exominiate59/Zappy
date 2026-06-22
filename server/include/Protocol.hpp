@@ -31,7 +31,8 @@ void handleGuiCmd(Client &client, const std::string &line,
 void SendInventory(int fd, const Player &p);
 void SendConnect_nbr(int fd, const Player &p,
     std::vector<Player> &players, const Config &config);
+struct Egg;
 void handleAiCmd(Client &client, const std::string &line,
     std::vector<Player> &players, const Config &config, Map &map,
-    std::vector<Client> &clients);
+    std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId);
 
