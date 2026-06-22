@@ -23,6 +23,21 @@ class Server {
         void _acceptClient();
         void _removeClient(size_t index);
         void _handleClient(size_t index);
+        
+        void sendToGraphics(const std::string &msg);
+        void notifyPlayerBroadcast(int playerNum, const std::string &msg);
+        void notifyPlayerExpelled(int playerNum);
+        void notifyPlayerFork(int playerNum);
+        void notifyPlayerDrop(int playerNum, int resourceId);
+        void notifyPlayerPick(int playerNum, int resourceId);
+        void notifyPlayerDeath(int playerNum);
+        void notifyIncantationStart(int x, int y, int level, const std::vector<int>& players);
+        void notifyIncantationEnd(int x, int y, int result);
+        void notifyEggLaid(int eggId, int playerNum, int x, int y);
+        void notifyEggConnection(int eggId);
+        void notifyEggDeath(int eggId);
+        void notifyGameOver(const std::string &teamName);
+        void notifyServerMessage(const std::string &msg);
 
         Config _config;
         int _serverFd;

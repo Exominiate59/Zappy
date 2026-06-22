@@ -61,6 +61,97 @@ void Server::_acceptClient()
               << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
 }
 
+void Server::sendToGraphics(const std::string &msg)
+{
+    for (const auto &client : _clients) {
+        if (client.authenticated && client.isGraphic) {
+            send(client.fd, msg.c_str(), msg.size(), 0);
+        }
+    }
+}
+
+void Server::notifyPlayerBroadcast(int playerNum, const std::string &msg)
+{
+    std::string packet = "pbc " + std::to_string(playerNum) + " " + msg + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyPlayerExpelled(int playerNum)
+{
+    std::string packet = "pex " + std::to_string(playerNum) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyPlayerFork(int playerNum)
+{
+    std::string packet = "pfk " + std::to_string(playerNum) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyPlayerDrop(int playerNum, int resourceId)
+{
+    std::string packet = "pdr " + std::to_string(playerNum) + " " + std::to_string(resourceId) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyPlayerPick(int playerNum, int resourceId)
+{
+    std::string packet = "pgt " + std::to_string(playerNum) + " " + std::to_string(resourceId) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyPlayerDeath(int playerNum)
+{
+    std::string packet = "pdi " + std::to_string(playerNum) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyIncantationStart(int x, int y, int level, const std::vector<int>& players)
+{
+    std::string packet = "pic " + std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(level);
+    for (int p : players) {
+        packet += " " + std::to_string(p);
+    }
+    packet += "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyIncantationEnd(int x, int y, int result)
+{
+    std::string packet = "pie " + std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(result) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyEggLaid(int eggId, int playerNum, int x, int y)
+{
+    std::string packet = "enw " + std::to_string(eggId) + " " + std::to_string(playerNum) + " " + std::to_string(x) + " " + std::to_string(y) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyEggConnection(int eggId)
+{
+    std::string packet = "ebo " + std::to_string(eggId) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyEggDeath(int eggId)
+{
+    std::string packet = "edi " + std::to_string(eggId) + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyGameOver(const std::string &teamName)
+{
+    std::string packet = "seg " + teamName + "\n";
+    sendToGraphics(packet);
+}
+
+void Server::notifyServerMessage(const std::string &msg)
+{
+    std::string packet = "smg " + msg + "\n";
+    sendToGraphics(packet);
+}
+
 void Server::_removeClient(size_t index)
 {
     std::cout << "Client disconnected: fd=" << _fds[index].fd << "\n";
