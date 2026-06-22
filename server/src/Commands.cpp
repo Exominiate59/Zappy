@@ -251,9 +251,14 @@ std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
     egg.hatched = false;
     eggs.push_back(egg);
 
-    for (auto &c : clients)
-        if (c.type == ClientType::GUI)
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI) {
             sendRaw(c.fd, "pfk #" + std::to_string(player.id) + "\n");
+            sendRaw(c.fd, "enw #" + std::to_string(egg.id) + " #"
+                + std::to_string(player.id) + " "
+                + std::to_string(egg.x) + " " + std::to_string(egg.y) + "\n");
+        }
+    }
 
     return "ok\n";
 }
