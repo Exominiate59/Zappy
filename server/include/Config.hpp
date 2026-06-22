@@ -11,10 +11,11 @@
 #include <vector>
 
 struct Config {
-    unsigned short port = 0;
-    unsigned int width = 0;
-    unsigned int height = 0;
-    std::vector<std::string> teamNames;
-    unsigned int clientsNb = 0;
+    unsigned short port = 4242;
+    unsigned int width = 10;
+    unsigned int height = 10;
+    std::vector<std::string> teamNames = {"team1", "team2"};
+    unsigned int clientsNb = 3;
     unsigned int freq = 100;
+    bool helpRequested = false;
 };

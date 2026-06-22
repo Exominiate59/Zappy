@@ -13,8 +13,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <poll.h>
-#include "../include/Server.hpp"
-#include "../include/Protocol.hpp"
+#include "Server.hpp"
+#include "Protocol.hpp"
 
 Server::Server(const Config &config)
     : _config(config), _map(config.width, config.height), _serverFd(-1)

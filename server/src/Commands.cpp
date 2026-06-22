@@ -5,11 +5,11 @@
 ** Commands.cpp
 */
 
-#include "../include/Commands.hpp"
-#include "../include/Tile.hpp"
+#include "Commands.hpp"
+#include "Tile.hpp"
 #include <cmath>
-#include "../include/Protocol.hpp"
-#include "../include/Server.hpp"
+#include "Protocol.hpp"
+#include "Server.hpp"
 
 std::string cmdRight(Player &player)
 {
@@ -167,6 +167,12 @@ int getCmdTicks(const std::string &cmd)
 {
     if (cmd == "Incantation")
         return 300;
+    if (cmd == "Fork")
+        return 42;
+    if (cmd == "Inventory")
+        return 1;
+    if (cmd == "Connect_nbr")
+        return 0;
     return 7;
 }
 
@@ -251,9 +257,14 @@ std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
     egg.hatched = false;
     eggs.push_back(egg);
 
-    for (auto &c : clients)
-        if (c.type == ClientType::GUI)
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI) {
             sendRaw(c.fd, "pfk #" + std::to_string(player.id) + "\n");
+            sendRaw(c.fd, "enw #" + std::to_string(egg.id) + " #"
+                + std::to_string(player.id) + " "
+                + std::to_string(egg.x) + " " + std::to_string(egg.y) + "\n");
+        }
+    }
 
     return "ok\n";
 }
