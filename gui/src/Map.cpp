@@ -57,7 +57,7 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
     }
 }
 
-void drawMap(sf::RenderWindow &window, const GameState &state)
+void Map::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;

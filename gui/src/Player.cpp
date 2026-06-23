@@ -13,16 +13,20 @@
 #include "Player.hpp"
 #include "Layout.hpp"
 
-static const std::vector<sf::Color> TEAM_COLORS = {
-    sf::Color(220, 80,  80),
-    sf::Color(80,  120, 220),
-    sf::Color(220, 180, 50),
-    sf::Color(80,  200, 120),
-    sf::Color(180, 80,  220),
-    sf::Color(220, 130, 50),
-};
+PlayerRenderer::PlayerRenderer(const sf::Font &font)
+    : _font(font),
+      _colors{
+          sf::Color(220, 80,  80),
+          sf::Color(80,  120, 220),
+          sf::Color(220, 180, 50),
+          sf::Color(80,  200, 120),
+          sf::Color(180, 80,  220),
+          sf::Color(220, 130, 50),
+      }
+{
+}
 
-void drawPlayers(sf::RenderWindow &window, const GameState &state)
+void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -39,7 +43,7 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
         sf::Color color = sf::Color(200, 200, 200);
         for (std::size_t i = 0; i < state.teams.size(); i++) {
             if (state.teams[i] == player.team) {
-                color = TEAM_COLORS[i % TEAM_COLORS.size()];
+                color = _colors[i % _colors.size()];
                 break;
             }
         }
@@ -54,7 +58,7 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
     }
 }
 
-void drawPlayerCountBadges(sf::RenderWindow &window, const GameState &state, const sf::Font &font)
+void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -82,7 +86,7 @@ void drawPlayerCountBadges(sf::RenderWindow &window, const GameState &state, con
         badge.setPosition(sf::Vector2f(bx, by));
         window.draw(badge);
 
-        sf::Text text(font, std::to_string(count), 9);
+        sf::Text text(_font, std::to_string(count), 9);
         text.setFillColor(sf::Color::White);
         const sf::FloatRect b = text.getLocalBounds();
         text.setOrigin(sf::Vector2f(b.size.x / 2.f, b.size.y / 2.f));
@@ -91,8 +95,7 @@ void drawPlayerCountBadges(sf::RenderWindow &window, const GameState &state, con
     }
 }
 
-void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
-    const sf::Font &font)
+void PlayerRenderer::drawLevels(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -105,7 +108,7 @@ void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
         const float cx = player.x * tileW + tileW / 2.f;
         const float cy = player.y * tileH + tileH / 2.f;
 
-        sf::Text text(font, std::to_string(player.level), 12);
+        sf::Text text(_font, std::to_string(player.level), 12);
         text.setFillColor(sf::Color::White);
         text.setOutlineColor(sf::Color::Black);
         text.setOutlineThickness(1.f);
