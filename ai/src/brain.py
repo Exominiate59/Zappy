@@ -17,6 +17,8 @@ BROADCAST_INTERVAL = 15
 LEAD_TIMEOUT = 300
 FOLLOW_TIMEOUT = 120
 LEAD_LOOK_INTERVAL = 10
+FORK_FOOD_THRESHOLD = 30
+FORK_INTERVAL = 50
 
 TOWARD_DIRECTION = {
     0: [],
@@ -61,6 +63,7 @@ class Brain:
         self._lead_ticks = 0
         self._broadcast_ticks = 0
         self._lead_look_ticks = 0
+        self._fork_ticks = 0
 
     def on_look(self):
         self._look_ready = True
@@ -93,7 +96,13 @@ class Brain:
 
         if self.state == State.SURVIVE:
             self._survive(send_fn, pending)
-        elif self.state == State.EXPLORE:
+            return
+
+        if self.state not in (State.ELEVATE, State.LEAD, State.FOLLOW):
+            if self._try_fork(send_fn, pending):
+                return
+
+        if self.state == State.EXPLORE:
             self._explore(send_fn, pending)
         elif self.state == State.COLLECT:
             self._collect(send_fn, pending)
@@ -253,6 +262,16 @@ class Brain:
         moves = TOWARD_DIRECTION.get(self._follow_direction, ["Forward"])
         self._action_queue.extend(moves)
         self._follow_direction = None
+
+    def _try_fork(self, send_fn, pending):
+        self._fork_ticks += 1
+        if (self._fork_ticks >= FORK_INTERVAL
+                and self.player.inventory.get("food", 0) > FORK_FOOD_THRESHOLD
+                and pending == 0):
+            self._fork_ticks = 0
+            send_fn("Fork")
+            return True
+        return False
 
     def _scan_or_wander(self, send_fn, pending):
         if pending == 0:

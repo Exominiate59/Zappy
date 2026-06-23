@@ -8,6 +8,7 @@
 import sys
 import socket
 import select
+import subprocess
 
 from protocol import LineBuffer, parse_line, MessageType
 from player import Player
@@ -30,6 +31,7 @@ class Client:
         self._alive = True
         self._incanting = False
         self._line_queue = []
+        self._cmd_queue = []
 
     def connect(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -72,6 +74,7 @@ class Client:
             return False
         self._send_raw(command + "\n")
         self._pending += 1
+        self._cmd_queue.append(command)
         return True
 
     def _handle_message(self, msg):
@@ -92,6 +95,11 @@ class Client:
             return
 
         self._pending = max(0, self._pending - 1)
+        cmd = self._cmd_queue.pop(0) if self._cmd_queue else ""
+
+        if cmd == "Fork" and msg.type == MessageType.OK:
+            self._spawn_child()
+            return
 
         if msg.type == MessageType.KO and self._incanting:
             self._incanting = False
@@ -137,6 +145,9 @@ class Client:
             self._think()
 
         self.sock.close()
+
+    def _spawn_child(self):
+        subprocess.Popen(sys.argv)
 
     def _think(self):
         self.brain.tick(self.send_command, self._pending)
