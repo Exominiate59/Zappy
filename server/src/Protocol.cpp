@@ -184,7 +184,7 @@ void handleAiCmd(Client &client, const std::string &line,
 {
     Player *p = nullptr;
     for (auto &pl : players) {
-        if (pl.fd == client.fd) {
+        if (pl.id == client.playerId) {
             p = &pl;
             break;
         }
