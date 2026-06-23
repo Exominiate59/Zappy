@@ -278,6 +278,8 @@ void Parser::parsePbc(std::istringstream &ss, GameState &state)
     if (!text.empty() && text.front() == ' ')
         text.erase(0, 1);
     state.broadcasts.push_back({parseId(sid), text});
+    if (state.broadcasts.size() > MAX_LOG)
+        state.broadcasts.erase(state.broadcasts.begin());
 }
 
 void Parser::parsePic(std::istringstream &ss, GameState &state)
@@ -323,6 +325,9 @@ void Parser::parseSmg(std::istringstream &ss, GameState &state)
     std::getline(ss, text);
     if (!text.empty() && text.front() == ' ')
         text.erase(0, 1);
-    if (!text.empty())
-        state.serverMessages.push_back(text);
+    if (text.empty())
+        return;
+    state.serverMessages.push_back(text);
+    if (state.serverMessages.size() > MAX_LOG)
+        state.serverMessages.erase(state.serverMessages.begin());
 }

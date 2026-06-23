@@ -16,6 +16,8 @@ public:
     void feed(const std::string &data, GameState &state);
 
 private:
+    static constexpr std::size_t MAX_LOG = 50;
+
     std::string _buffer;
 
     void parseLine(const std::string &line, GameState &state);
