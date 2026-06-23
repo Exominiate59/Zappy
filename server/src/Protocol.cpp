@@ -45,6 +45,8 @@ void sendGui(Client &client, const Config &config, Map &map)
     for (const auto &team : config.teamNames)
         sendRaw(client.fd, "tna " + team + "\n");
 
+    sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
+
     for (int y = 0; y < (int)config.height; y++)
         for (int x = 0; x < (int)config.width; x++)
             sendRaw(client.fd, formatBct(x, y, map));
