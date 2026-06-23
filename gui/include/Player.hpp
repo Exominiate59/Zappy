@@ -20,6 +20,9 @@ public:
     void drawLevels(sf::RenderWindow &window, const GameState &state) const;
 
 private:
+    void drawDirection(sf::RenderWindow &window, float cx, float cy,
+        float radius, int orientation) const;
+
     const sf::Font &_font;
     std::vector<sf::Color> _colors;
 };
