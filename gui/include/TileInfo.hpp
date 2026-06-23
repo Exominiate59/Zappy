@@ -11,9 +11,10 @@
 #include <array>
 #include "GameState.hpp"
 #include "Item.hpp"
+#include "InventoryView.hpp"
 
 static constexpr float PAD    = 8.f;
-static constexpr float W      = 160.f;
+static constexpr float W      = 200.f;
 static constexpr float LINE_H = 20.f;
 
 struct ResourceEntry {
@@ -40,4 +41,5 @@ private:
     }};
 
     const sf::Font &_font;
+    InventoryView _inventory;
 };
