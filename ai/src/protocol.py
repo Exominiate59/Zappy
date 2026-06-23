@@ -83,11 +83,7 @@ def parse_line(line):
     if line.startswith("eject:"):
         return _parse_eject(line)
     if line.startswith("[") and line.endswith("]"):
-        content = line[1:-1]
-        tiles = [t.strip() for t in content.split(",")]
-        if tiles and "food" in tiles[0]:
-            return ServerMessage(MessageType.INVENTORY, line, {"tiles": tiles})
-        return ServerMessage(MessageType.LOOK, line, {"tiles": tiles})
+        return _parse_bracket(line)
 
     if line.lstrip("-").isdigit():
         return _make(MessageType.CONNECT_NBR, line, {"value": int(line)})
