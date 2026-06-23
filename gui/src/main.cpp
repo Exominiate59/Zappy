@@ -21,6 +21,12 @@
 #include "Frequency.hpp"
 #include "Camera.hpp"
 #include "Legend.hpp"
+#include "Death.hpp"
+#include "TileInfo.hpp"
+#include "MapInfo.hpp"
+#include "Console.hpp"
+#include "CommandValidator.hpp"
+#include "MessagesView.hpp"
 
 static void usage(const char *bin)
 {
@@ -47,10 +53,8 @@ std::optional<Args> parseArgs(int argc, char **argv)
 }
 
 
-static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
+static void gameLoop(sf::RenderWindow &window, Network &net)
 {
-    socket.setBlocking(false);
-
     GameState state;
     Parser parser;
     sf::Font font;
@@ -58,6 +62,19 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
     sf::Clock timerClock;
     Camera camera(window);
     (void)font.openFromFile(FONT_PATH);
+    Map map;
+    Eggs eggs;
+    PlayerRenderer players(font);
+    Death death;
+    Timer timer(font);
+    Team teams(font);
+    MapInfo mapInfo(font);
+    Frequency frequency(font);
+    Legend legend(font);
+    TileInfo tileInfo(font);
+    Console console;
+    CommandValidator validator;
+    MessagesView messages(font);
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -65,24 +82,54 @@ static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
+            if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
+                if (click->button == sf::Mouse::Button::Left) {
+                    if (camera.isResetButtonClicked(window, click->position)) {
+                        camera.resetView(window);
+                    } else if (state.width > 0 && state.height > 0) {
+                        const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
+                        const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+                        const float tileW = mapW / state.width;
+                        const float tileH = static_cast<float>(window.getSize().y) / state.height;
+                        const int tx = static_cast<int>(world.x / tileW);
+                        const int ty = static_cast<int>(world.y / tileH);
+                        if (tx >= 0 && tx < state.width && ty >= 0 && ty < state.height)
+                            state.selectedTile = {tx, ty};
+                        else
+                            state.selectedTile = std::nullopt;
+                    }
+                }
+            }
         }
         camera.handleInput(dt);
-        readServer(socket, parser, state);
+        for (const auto &cmd : console.poll()) {
+            if (validator.isValid(cmd))
+                net.send(cmd);
+            else
+                std::cerr << "[GUI] invalid command: " << cmd << "\n";
+        }
+        net.poll(parser, state);
 
         window.clear(sf::Color(20, 20, 20));
 
         camera.applyTo(window);
-        drawMap(window, state);
-        drawEggs(window, state);
-        drawPlayers(window, state);
-        drawLevelPlayers(window, state, font);
+        map.draw(window, state);
+        eggs.draw(window, state);
+        players.draw(window, state);
+        death.draw(window, state, dt);
+        players.drawLevels(window, state);
+        players.drawCountBadges(window, state);
 
         camera.resetTo(window);
-        drawTeams(window, state, font);
-        drawTimer(window, font, timerClock.getElapsedTime().asSeconds());
-        drawFrequency(window, font, state);
-        drawResourceLegend(window, font);
+        tileInfo.draw(window, state);
+        teams.draw(window, state);
+        mapInfo.draw(window, state);
+        timer.draw(window, timerClock.getElapsedTime().asSeconds());
+        frequency.draw(window, state);
+        legend.draw(window, state);
+        messages.draw(window, state);
         camera.drawControls(window, font);
+        camera.drawResetButton(window, font);
 
         window.display();
     }
@@ -101,16 +148,15 @@ int main(int argc, char **argv)
     if (!args)
         return 84;
 
-    auto *socket = connectToServer(*args);
-    if (!socket)
+    Network net;
+    if (!net.connect(*args))
         return 84;
 
-    handshake(*socket);
+    net.handshake();
 
     sf::RenderWindow window(sf::VideoMode({1280, 720}), "Zappy GUI");
     window.setFramerateLimit(60);
-    gameLoop(window, *socket);
+    gameLoop(window, net);
 
-    delete socket;
     return 0;
 }

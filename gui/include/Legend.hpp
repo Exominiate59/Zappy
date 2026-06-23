@@ -8,5 +8,14 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include "GameState.hpp"
 
-void drawResourceLegend(sf::RenderWindow &window, const sf::Font &font);
+class Legend {
+public:
+    explicit Legend(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    const sf::Font &_font;
+};

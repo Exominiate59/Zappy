@@ -7,19 +7,26 @@
 
 #include <algorithm>
 #include <vector>
+#include <map>
+#include <utility>
+#include <string>
 #include "Player.hpp"
 #include "Layout.hpp"
 
-static const std::vector<sf::Color> TEAM_COLORS = {
-    sf::Color(220, 80,  80),
-    sf::Color(80,  120, 220),
-    sf::Color(220, 180, 50),
-    sf::Color(80,  200, 120),
-    sf::Color(180, 80,  220),
-    sf::Color(220, 130, 50),
-};
+PlayerRenderer::PlayerRenderer(const sf::Font &font)
+    : _font(font),
+      _colors{
+          sf::Color(220, 80,  80),
+          sf::Color(80,  120, 220),
+          sf::Color(220, 180, 50),
+          sf::Color(80,  200, 120),
+          sf::Color(180, 80,  220),
+          sf::Color(220, 130, 50),
+      }
+{
+}
 
-void drawPlayers(sf::RenderWindow &window, const GameState &state)
+void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -36,7 +43,7 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
         sf::Color color = sf::Color(200, 200, 200);
         for (std::size_t i = 0; i < state.teams.size(); i++) {
             if (state.teams[i] == player.team) {
-                color = TEAM_COLORS[i % TEAM_COLORS.size()];
+                color = _colors[i % _colors.size()];
                 break;
             }
         }
@@ -51,8 +58,44 @@ void drawPlayers(sf::RenderWindow &window, const GameState &state)
     }
 }
 
-void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
-    const sf::Font &font)
+void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &state) const
+{
+    if (state.width == 0 || state.height == 0)
+        return;
+
+    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float tileW = mapW / state.width;
+    const float tileH = static_cast<float>(window.getSize().y) / state.height;
+
+    
+    std::map<std::pair<int,int>, int> counts;
+    for (const auto &[id, p] : state.players)
+        counts[{p.x, p.y}]++;
+
+    for (const auto &[pos, count] : counts) {
+        if (count < 2) continue;
+
+        const float tileX = pos.first  * tileW;
+        const float tileY = pos.second * tileH;
+
+        const float bx = tileX + tileW - 14.f;
+        const float by = tileY + 2.f;
+
+        sf::RectangleShape badge(sf::Vector2f(12.f, 12.f));
+        badge.setFillColor(sf::Color(220, 60, 60, 230));
+        badge.setPosition(sf::Vector2f(bx, by));
+        window.draw(badge);
+
+        sf::Text text(_font, std::to_string(count), 9);
+        text.setFillColor(sf::Color::White);
+        const sf::FloatRect b = text.getLocalBounds();
+        text.setOrigin(sf::Vector2f(b.size.x / 2.f, b.size.y / 2.f));
+        text.setPosition(sf::Vector2f(bx + 6.f, by + 5.f));
+        window.draw(text);
+    }
+}
+
+void PlayerRenderer::drawLevels(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -65,7 +108,7 @@ void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
         const float cx = player.x * tileW + tileW / 2.f;
         const float cy = player.y * tileH + tileH / 2.f;
 
-        sf::Text text(font, std::to_string(player.level), 12);
+        sf::Text text(_font, std::to_string(player.level), 12);
         text.setFillColor(sf::Color::White);
         text.setOutlineColor(sf::Color::Black);
         text.setOutlineThickness(1.f);

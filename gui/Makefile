@@ -24,9 +24,14 @@ SRC		= src/main.cpp \
 		  src/Timer.cpp \
 		  src/Frequency.cpp \
 		  src/Camera.cpp \
-		  src/PlayerList.cpp \
+		  src/Console.cpp \
+		  src/CommandValidator.cpp \
+		  src/MessagesView.cpp \
 		  src/Item.cpp \
-		  src/Legend.cpp
+		  src/Legend.cpp \
+		  src/Death.cpp \
+		  src/TileInfo.cpp \
+		  src/MapInfo.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 

@@ -13,8 +13,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <poll.h>
-#include "../include/Server.hpp"
-#include "../include/Protocol.hpp"
+#include "Server.hpp"
+#include "Protocol.hpp"
 
 Server::Server(const Config &config)
     : _config(config), _map(config.width, config.height), _serverFd(-1)
@@ -170,6 +170,9 @@ void Server::_tick()
             p.foodTicks = 126;
             if (p.inventory.food <= 0) {
                 sendRaw(p.fd, "dead\n");
+                for (auto &c : _clients)
+                    if (c.type == ClientType::GUI)
+                        sendRaw(c.fd, "pdi #" + std::to_string(p.id) + "\n");
                 deadFds.push_back(p.fd);
             }
         }

@@ -5,8 +5,8 @@
 ** Entry point
 */
 
-#include "../include/ArgsParse.hpp"
-#include "../include/Server.hpp"
+#include "ArgsParse.hpp"
+#include "Server.hpp"
 #include <iostream>
 
 static void usage(const char *bin)

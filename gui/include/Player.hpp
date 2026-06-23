@@ -8,8 +8,18 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include <vector>
 #include "GameState.hpp"
 
-void drawPlayers(sf::RenderWindow &window, const GameState &state);
-void drawLevelPlayers(sf::RenderWindow &window, const GameState &state,
-    const sf::Font &font);
+class PlayerRenderer {
+public:
+    explicit PlayerRenderer(const sf::Font &font);
+
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+    void drawCountBadges(sf::RenderWindow &window, const GameState &state) const;
+    void drawLevels(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    const sf::Font &_font;
+    std::vector<sf::Color> _colors;
+};

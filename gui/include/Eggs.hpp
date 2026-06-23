@@ -10,4 +10,7 @@
 #include <SFML/Graphics.hpp>
 #include "GameState.hpp"
 
-void drawEggs(sf::RenderWindow &window, const GameState &state);
+class Eggs {
+public:
+    void draw(sf::RenderWindow &window, const GameState &state) const;
+};
