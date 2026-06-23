@@ -26,6 +26,7 @@ SRC		= src/main.cpp \
 		  src/Camera.cpp \
 		  src/Console.cpp \
 		  src/CommandValidator.cpp \
+		  src/MessagesView.cpp \
 		  src/Item.cpp \
 		  src/Legend.cpp \
 		  src/Death.cpp \

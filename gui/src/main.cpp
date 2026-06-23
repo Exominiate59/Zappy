@@ -26,6 +26,7 @@
 #include "MapInfo.hpp"
 #include "Console.hpp"
 #include "CommandValidator.hpp"
+#include "MessagesView.hpp"
 
 static void usage(const char *bin)
 {
@@ -73,6 +74,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     TileInfo tileInfo(font);
     Console console;
     CommandValidator validator;
+    MessagesView messages(font);
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -125,6 +127,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         timer.draw(window, timerClock.getElapsedTime().asSeconds());
         frequency.draw(window, state);
         legend.draw(window, state);
+        messages.draw(window, state);
         camera.drawControls(window, font);
         camera.drawResetButton(window, font);
 
