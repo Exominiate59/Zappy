@@ -15,8 +15,20 @@ Team::Team(const sf::Font &font)
           sf::Color(220, 80, 80),   sf::Color(80, 120, 220),
           sf::Color(220, 180, 50),  sf::Color(80, 200, 120),
           sf::Color(180, 80, 220),  sf::Color(220, 130, 50),
-      }
+      },
+      _inventory(font)
 {
+}
+
+std::array<int, 7> Team::teamInventory(const GameState &state,
+    const std::string &teamName) const
+{
+    std::array<int, 7> total = {};
+    for (const auto &[id, p] : state.players)
+        if (p.team == teamName)
+            for (int i = 0; i < 7; i++)
+                total[i] += p.inventory[i];
+    return total;
 }
 
 int Team::getMaxLevel(const GameState &state, const std::string &teamName) const
@@ -92,5 +104,7 @@ void Team::draw(sf::RenderWindow &window, const GameState &state) const
 
         y += teamRowH;
         drawPlayers(window, state, teamName, color, panelX, y);
+        y += _inventory.draw(window, teamInventory(state, teamName),
+            panelX + 14.f, y, SIDE_PANEL_W - 22.f, true) + 4.f;
     }
 }

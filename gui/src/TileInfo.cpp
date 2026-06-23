@@ -8,9 +8,11 @@
 #include "TileInfo.hpp"
 #include <string>
 #include <sstream>
+#include <vector>
+#include <algorithm>
 
 TileInfo::TileInfo(const sf::Font &font)
-    : _font(font)
+    : _font(font), _inventory(font)
 {
 }
 
@@ -26,15 +28,27 @@ void TileInfo::draw(sf::RenderWindow &window, const GameState &state) const
         return;
 
     const Tile &tile = state.map[ty][tx];
+    const float invW = W - PAD * 2;
 
-    
-    int playerCount = 0;
+    std::vector<const Player *> here;
     for (const auto &[id, p] : state.players)
         if (p.x == tx && p.y == ty)
-            playerCount++;
+            here.push_back(&p);
 
-    const int lineCount = 2 + 7 + (playerCount > 0 ? 1 : 0);
-    const float h = PAD * 2 + lineCount * LINE_H;
+    int resCount = 0;
+    for (const auto &res : RESOURCES)
+        if (tile.*res.field > 0)
+            resCount++;
+
+    int eggCount = 0;
+    for (const auto &[id, e] : state.eggs)
+        if (e.x == tx && e.y == ty)
+            eggCount++;
+
+    float h = PAD * 2 + LINE_H * 1.5f + resCount * LINE_H
+        + (eggCount > 0 ? LINE_H : 0.f);
+    for (const Player *p : here)
+        h += LINE_H + _inventory.height(p->inventory, invW, true);
 
     sf::RectangleShape bg(sf::Vector2f(W, h));
     bg.setFillColor(sf::Color(30, 30, 30, 210));
@@ -62,6 +76,8 @@ void TileInfo::draw(sf::RenderWindow &window, const GameState &state) const
 
     for (const auto &res : RESOURCES) {
         int count = tile.*res.field;
+        if (count == 0)
+            continue;
 
         const sf::Texture *tex = res.getter();
         if (tex) {
@@ -82,12 +98,22 @@ void TileInfo::draw(sf::RenderWindow &window, const GameState &state) const
         y += LINE_H;
     }
 
-    if (playerCount > 0) {
-        std::ostringstream pl;
-        pl << "Joueurs: " << playerCount;
-        sf::Text pText(_font, pl.str(), 12);
+    if (eggCount > 0) {
+        sf::Text eggText(_font, "Oeufs: " + std::to_string(eggCount), 12);
+        eggText.setFillColor(sf::Color(240, 230, 180));
+        eggText.setPosition(sf::Vector2f(PAD * 2, y));
+        window.draw(eggText);
+        y += LINE_H;
+    }
+
+    for (const Player *p : here) {
+        std::ostringstream head;
+        head << "#" << p->id << "  " << p->team << "  lvl " << p->level;
+        sf::Text pText(_font, head.str(), 12);
         pText.setFillColor(sf::Color(180, 220, 255));
         pText.setPosition(sf::Vector2f(PAD * 2, y));
         window.draw(pText);
+        y += LINE_H;
+        y += _inventory.draw(window, p->inventory, PAD * 2, y, invW, true);
     }
 }
