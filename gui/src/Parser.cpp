@@ -174,7 +174,12 @@ void Parser::parseEbo(std::istringstream &ss, GameState &state)
     std::string seid;
     if (!(ss >> seid))
         return;
-    state.eggs.erase(parseId(seid));
+    int id = parseId(seid);
+    auto it = state.eggs.find(id);
+    if (it != state.eggs.end()) {
+        state.hatchings.push_back({it->second.x, it->second.y, 1.0f});
+        state.eggs.erase(it);
+    }
 }
 
 void Parser::parseEdi(std::istringstream &ss, GameState &state)
@@ -313,10 +318,11 @@ void Parser::parsePex(std::istringstream &ss, GameState &state)
 void Parser::parsePfk(std::istringstream &ss, GameState &state)
 {
     std::string sid;
-    (void)state;
     if (!(ss >> sid))
         return;
-    (void)parseId(sid);
+    auto it = state.players.find(parseId(sid));
+    if (it != state.players.end())
+        state.hatchings.push_back({it->second.x, it->second.y, 1.0f});
 }
 
 void Parser::parseSmg(std::istringstream &ss, GameState &state)
