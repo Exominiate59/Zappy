@@ -37,6 +37,35 @@ static std::string formatBct(int x, int y, Map &map)
     return ss.str();
 }
 
+void sendBct(int fd, int x, int y, const Tile &t)
+{
+    std::ostringstream ss;
+    ss << "bct " << x << " " << y
+       << " " << t.food
+       << " " << t.linemate
+       << " " << t.deraumere
+       << " " << t.sibur
+       << " " << t.mendiane
+       << " " << t.phiras
+       << " " << t.thystame
+       << "\n";
+    sendRaw(fd, ss.str());
+}
+
+void broadcastBct(int x, int y, const Tile &t, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendBct(c.fd, x, y, t);
+}
+
+void broadcastPdi(int playerId, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pdi #" + std::to_string(playerId) + "\n");
+}
+
 void sendGui(Client &client, const Config &config, Map &map)
 {
     sendRaw(client.fd, "msz " + std::to_string(config.width)
@@ -178,6 +207,17 @@ void SendConnect_nbr(int fd, const Player &p,
     sendRaw(fd, std::to_string(remaining) + "\n");
 }
 
+static int resourceIndex(const std::string &obj)
+{
+    static const char *names[] = {
+        "food", "linemate", "deraumere", "sibur", "mendiane", "phiras", "thystame"
+    };
+    for (int i = 0; i < 7; i++)
+        if (obj == names[i])
+            return i;
+    return -1;
+}
+
 void handleAiCmd(Client &client, const std::string &line,
     std::vector<Player> &players, const Config &config, Map &map,
     std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId)
@@ -218,8 +258,9 @@ void handleAiCmd(Client &client, const std::string &line,
             std::string bct = formatBct(p->x, p->y, map);
             for (auto &c : clients)
                 if (c.type == ClientType::GUI) {
-                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + obj + "\n");
+                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
                     sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
                 }
         }
     } else if (line.substr(0, 4) == "Set ") {
@@ -230,8 +271,9 @@ void handleAiCmd(Client &client, const std::string &line,
             std::string bct = formatBct(p->x, p->y, map);
             for (auto &c : clients)
                 if (c.type == ClientType::GUI) {
-                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + obj + "\n");
+                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
                     sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
                 }
         }
     } else if (line == "Look") {

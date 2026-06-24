@@ -223,6 +223,9 @@ std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
             p.x = map.wrap(p.x + dx, map.getWidth());
             p.y = map.wrap(p.y + dy, map.getHeight());
             sendRaw(p.fd, "eject: " + std::to_string(K) + "\n");
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendPpo(c.fd, p);
             ejected = true;
         }
     }
@@ -340,10 +343,16 @@ void endIncantation(Player &player, std::vector<int> &participants,
         t.phiras -= req.phiras;
         t.thystame -= req.thystame;
 
+        broadcastBct(player.x, player.y, t, clients);
+
         for (auto &p : players)
             for (int id : participants)
-                if (p.id == id)
+                if (p.id == id) {
                     p.level++;
+                    for (auto &c : clients)
+                        if (c.type == ClientType::GUI)
+                            sendPlv(c.fd, p);
+                }
     } else {
         sendRaw(player.fd, "ko\n");
     }

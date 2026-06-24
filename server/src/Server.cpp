@@ -68,6 +68,9 @@ void Server::_acceptClient()
 
 void Server::_removeClient(int fd)
 {
+    for (auto &p : _players)
+        if (p.fd == fd)
+            broadcastPdi(p.id, _clients);
     close(fd);
     _players.erase(std::remove_if(_players.begin(), _players.end(),
         [fd](const Player &p) { return p.fd == fd; }), _players.end());
@@ -105,6 +108,9 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
         << " team=" << p.teamName << "\n";
     sendPnw(p, _clients);
+    for (auto &c : _clients)
+        if (c.type == ClientType::GUI)
+            sendPin(c.fd, p);
 }
 
 void Server::_handleData(Client &client)
@@ -136,6 +142,12 @@ void Server::_handleData(Client &client)
             }
             if (client.type == ClientType::AI)
                 _playerSpawn(client, line);
+            else if (client.type == ClientType::GUI) {
+                for (const auto &p : _players) {
+                    sendPnw(p, _clients);
+                    sendPin(client.fd, p);
+                }
+            }
         }
         else {
             if (line.size() > 1024) {
@@ -202,6 +214,9 @@ void Server::_tick()
         if (p.foodTicks <= 0) {
             p.inventory.food--;
             p.foodTicks = 126;
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendPin(c.fd, p);
             if (p.inventory.food <= 0) {
                 sendRaw(p.fd, "dead\n");
                 for (auto &c : _clients)
@@ -228,6 +243,9 @@ void Server::_tick()
     if (_respawnCounter >= 20) {
         _map.respawnResources();
         _respawnCounter = 0;
+        for (int y = 0; y < (int)_config.height; y++)
+            for (int x = 0; x < (int)_config.width; x++)
+                broadcastBct(x, y, _map.getTile(x, y), _clients);
     }
     _checkVictory();
 }
