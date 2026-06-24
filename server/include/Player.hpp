@@ -36,4 +36,5 @@ struct Player {
     std::string teamName;
     Inventory inventory;
     int foodTicks = 126;
+    bool frozen = false;
 };
