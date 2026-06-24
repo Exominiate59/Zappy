@@ -57,6 +57,12 @@ struct DyingPlayer {
     float timeLeft = 1.0f;
 };
 
+struct Hatching {
+    int   x = 0;
+    int   y = 0;
+    float timeLeft = 1.0f;
+};
+
 struct GameState {
     int width = 0;
     int height = 0;
@@ -72,4 +78,5 @@ struct GameState {
     std::vector<Broadcast> broadcasts;
     std::vector<Incantation> incantations;
     std::vector<std::string> serverMessages;
+    std::vector<Hatching> hatchings;
 };

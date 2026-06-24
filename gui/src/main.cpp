@@ -27,6 +27,7 @@
 #include "Console.hpp"
 #include "CommandValidator.hpp"
 #include "MessagesView.hpp"
+#include "IncantationView.hpp"
 
 static void usage(const char *bin)
 {
@@ -75,6 +76,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     Console console;
     CommandValidator validator;
     MessagesView messages(font);
+    IncantationView incantation;
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -115,6 +117,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         camera.applyTo(window);
         map.draw(window, state);
         eggs.draw(window, state);
+        eggs.drawHatchings(window, state, dt);
+        incantation.draw(window, state, timerClock.getElapsedTime().asSeconds());
         players.draw(window, state);
         death.draw(window, state, dt);
         players.drawLevels(window, state);
