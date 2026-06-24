@@ -171,7 +171,9 @@ void handleGuiCmd(Client &client, const std::string &line,
     if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
         && line.substr(0, 4) != "pin ")
         return;
-    int id = std::stoi(line.substr(5));
+    std::string idStr = line.substr(5);
+    if (!idStr.empty() && idStr[0] == '#') idStr = idStr.substr(1);
+    int id = std::stoi(idStr);
     Player *p = findPlayer(id, players);
     if (!p)
         return;
