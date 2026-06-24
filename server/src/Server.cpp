@@ -101,6 +101,7 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     }
 
     _players.push_back(p);
+    client.playerId = p.id;
     std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
         << " team=" << p.teamName << "\n";
     sendPnw(p, _clients);
@@ -145,7 +146,7 @@ void Server::_handleData(Client &client)
                 handleGuiCmd(client, line, _players, _config);
             else if (client.cmdQueue.size() < 10) {
                 int ticks = getCmdTicks(line);
-                client.cmdQueue.push_back({line, ticks});
+                client.cmdQueue.push_back({line, ticks, {}});
             }
         }
     }
@@ -156,9 +157,42 @@ void Server::_tick()
     for (auto &c : _clients) {
         if (c.type != ClientType::AI || c.cmdQueue.empty())
             continue;
+        Player *p = nullptr;
+        for (auto &pl : _players)
+            if (pl.id == c.playerId) { p = &pl; break; }
+        if (p && p->frozen && c.cmdQueue[0].cmd != "Incantation")
+            continue;
+        if (c.cmdQueue[0].cmd == "Incantation" && c.cmdQueue[0].participants.empty() && p) {
+            std::vector<int> participants = checkIncantation(*p, _players, _map);
+            if (participants.empty()) {
+                sendRaw(c.fd, "ko\n");
+                c.cmdQueue.erase(c.cmdQueue.begin());
+                continue;
+            }
+            c.cmdQueue[0].participants = participants;
+            sendRaw(c.fd, "Elevation underway\n");
+            for (auto &pl : _players)
+                for (int id : participants)
+                    if (pl.id == id)
+                        pl.frozen = true;
+            std::string pic = "pic " + std::to_string(p->x) + " "
+                + std::to_string(p->y) + " " + std::to_string(p->level);
+            for (int id : participants)
+                pic += " #" + std::to_string(id);
+            pic += "\n";
+            for (auto &cl : _clients)
+                if (cl.type == ClientType::GUI)
+                    sendRaw(cl.fd, pic);
+        }
         c.cmdQueue[0].ticksLeft--;
         if (c.cmdQueue[0].ticksLeft <= 0) {
-            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map, _clients, _eggs, _nextEggId);
+            if (c.cmdQueue[0].cmd == "Incantation" && p) {
+                endIncantation(*p, c.cmdQueue[0].participants,
+                    _players, _map, _clients);
+            } else {
+                handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map,
+                    _clients, _eggs, _nextEggId);
+            }
             c.cmdQueue.erase(c.cmdQueue.begin());
         }
     }
