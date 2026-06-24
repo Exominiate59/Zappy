@@ -24,11 +24,11 @@ TOWARD_DIRECTION = {
     0: [],
     1: ["Forward"],
     2: ["Forward"],
-    3: ["Right", "Forward"],
-    4: ["Right", "Right", "Forward"],
+    3: ["Left", "Forward"],
+    4: ["Left", "Left", "Forward"],
     5: ["Right", "Right", "Forward"],
-    6: ["Left", "Left", "Forward"],
-    7: ["Left", "Forward"],
+    6: ["Right", "Right", "Forward"],
+    7: ["Right", "Forward"],
     8: ["Forward"],
 }
 
@@ -55,7 +55,7 @@ class Brain:
         self.player = player
         self.state = State.EXPLORE
         self._action_queue = []
-        self._steps_since_look = 0
+        self._steps_since_look = LOOK_INTERVAL - 1
         self._look_ready = False
         self._incanting = False
         self._follow_direction = None
@@ -144,7 +144,8 @@ class Brain:
             return
 
         if not missing:
-            self.state = State.ELEVATE
+            if self.player.can_elevate():
+                self.state = State.ELEVATE
             return
 
         if self.state == State.EXPLORE and self._look_ready:
@@ -166,11 +167,11 @@ class Brain:
             self._look_ready = False
             idx = find_resource(self.player.last_look, "food")
             if idx == 0:
-                self._action_queue.append("Take food")
+                self._action_queue.extend(["Take food", "Inventory"])
                 return
             if idx > 0:
                 self._action_queue.extend(navigate_to_tile(idx))
-                self._action_queue.append("Take food")
+                self._action_queue.extend(["Take food", "Inventory"])
                 return
         self._scan_or_wander(send_fn, pending)
 
@@ -192,11 +193,11 @@ class Brain:
             for resource in missing:
                 idx = find_resource(self.player.last_look, resource)
                 if idx == 0:
-                    self._action_queue.append(f"Take {resource}")
+                    self._action_queue.extend([f"Take {resource}", "Inventory"])
                     return
                 if idx > 0:
                     self._action_queue.extend(navigate_to_tile(idx))
-                    self._action_queue.append(f"Take {resource}")
+                    self._action_queue.extend([f"Take {resource}", "Inventory"])
                     return
         self._scan_or_wander(send_fn, pending)
 
@@ -277,5 +278,5 @@ class Brain:
         if pending == 0:
             self._steps_since_look = 0
             send_fn("Look")
-            return
-        send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))
+        elif pending < 2:
+            send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))

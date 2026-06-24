@@ -47,6 +47,9 @@ class Player:
     def update_look(self, tiles):
         self.last_look = tiles
 
+    def can_elevate(self):
+        return self.level in ELEVATION_REQUIREMENTS
+
     def elevation_requirements(self):
         return ELEVATION_REQUIREMENTS.get(self.level, {})
 
