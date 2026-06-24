@@ -13,4 +13,5 @@
 class Eggs {
 public:
     void draw(sf::RenderWindow &window, const GameState &state) const;
+    void drawHatchings(sf::RenderWindow &window, GameState &state, float dt) const;
 };
