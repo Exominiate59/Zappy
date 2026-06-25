@@ -46,6 +46,15 @@ void Camera::handleInput(float dt)
     if (_keys.count(sf::Keyboard::Key::Down))  _view.zoom(1.f + ZOOM_SPD * dt);
 }
 
+void Camera::onResize(sf::RenderWindow &window)
+{
+    const sf::Vector2f size(static_cast<float>(window.getSize().x),
+                            static_cast<float>(window.getSize().y));
+
+    _uiView = sf::View(sf::FloatRect(sf::Vector2f(0.f, 0.f), size));
+    _view   = sf::View(sf::FloatRect(sf::Vector2f(0.f, 0.f), size));
+}
+
 void Camera::applyTo(sf::RenderWindow &window) const
 {
     window.setView(_view);

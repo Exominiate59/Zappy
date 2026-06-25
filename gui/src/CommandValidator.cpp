@@ -21,6 +21,14 @@ bool CommandValidator::isUint(const std::string &s)
     return true;
 }
 
+bool CommandValidator::isFrequency(const std::string &s)
+{
+    if (!isUint(s) || s.size() > 5)
+        return false;
+    const int value = std::stoi(s);
+    return value >= 2 && value <= 10000;
+}
+
 bool CommandValidator::isId(const std::string &s)
 {
     return s.size() >= 2 && s[0] == '#' && isUint(s.substr(1));
@@ -42,8 +50,12 @@ bool CommandValidator::isValid(const std::string &line) const
 
     if (cmd == "msz" || cmd == "mct" || cmd == "tna" || cmd == "sgt")
         return args == 0;
-    if (cmd == "sst")
-        return args == 1 && isUint(tok[1]);
+    if (cmd == "sst") {
+        if (args == 1 && isFrequency(tok[1]))
+            return true;
+        std::cerr << "[GUI] sst: frequency must be an integer between 2 and 10000\n";
+        return false;
+    }
     if (cmd == "bct")
         return args == 2 && isUint(tok[1]) && isUint(tok[2]);
     if (cmd == "ppo" || cmd == "plv" || cmd == "pin")
