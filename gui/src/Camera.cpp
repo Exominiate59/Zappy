@@ -16,21 +16,34 @@ Camera::Camera(sf::RenderWindow &window)
     _uiView = window.getDefaultView();
 }
 
+void Camera::onKeyPressed(sf::Keyboard::Key key)
+{
+    _keys.insert(key);
+}
+
+void Camera::onKeyReleased(sf::Keyboard::Key key)
+{
+    _keys.erase(key);
+}
+
+void Camera::onFocusLost()
+{
+    _keys.clear();
+}
+
 void Camera::handleInput(float dt)
 {
     sf::Vector2f move(0.f, 0.f);
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Z)) move.y -= SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) move.y += SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Q)) move.x -= SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) move.x += SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::Z)) move.y -= SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::S)) move.y += SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::Q)) move.x -= SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::D)) move.x += SPEED * dt;
 
     _view.move(move);
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up))
-        _view.zoom(1.f - ZOOM_SPD * dt);
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down))
-        _view.zoom(1.f + ZOOM_SPD * dt);
+    if (_keys.count(sf::Keyboard::Key::Up))   _view.zoom(1.f - ZOOM_SPD * dt);
+    if (_keys.count(sf::Keyboard::Key::Down))  _view.zoom(1.f + ZOOM_SPD * dt);
 }
 
 void Camera::applyTo(sf::RenderWindow &window) const
