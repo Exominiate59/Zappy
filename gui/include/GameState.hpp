@@ -63,6 +63,12 @@ struct Hatching {
     float timeLeft = 1.0f;
 };
 
+struct Expulsion {
+    int   x = 0;
+    int   y = 0;
+    float timeLeft = 0.6f;
+};
+
 struct GameState {
     int width = 0;
     int height = 0;
@@ -79,4 +85,5 @@ struct GameState {
     std::vector<Incantation> incantations;
     std::vector<std::string> serverMessages;
     std::vector<Hatching> hatchings;
+    std::vector<Expulsion> expulsions;
 };

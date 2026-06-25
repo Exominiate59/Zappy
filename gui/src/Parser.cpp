@@ -309,10 +309,11 @@ void Parser::parsePie(std::istringstream &ss, GameState &state)
 void Parser::parsePex(std::istringstream &ss, GameState &state)
 {
     std::string sid;
-    (void)state;
     if (!(ss >> sid))
         return;
-    (void)parseId(sid);
+    auto it = state.players.find(parseId(sid));
+    if (it != state.players.end())
+        state.expulsions.push_back({it->second.x, it->second.y, 0.6f});
 }
 
 void Parser::parsePfk(std::istringstream &ss, GameState &state)

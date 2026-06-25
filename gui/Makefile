@@ -28,6 +28,8 @@ SRC		= src/main.cpp \
 		  src/CommandValidator.cpp \
 		  src/MessagesView.cpp \
 		  src/IncantationView.cpp \
+		  src/ExpulsionView.cpp \
+		  src/SidePanel.cpp \
 		  src/InventoryView.cpp \
 		  src/Item.cpp \
 		  src/Legend.cpp \
