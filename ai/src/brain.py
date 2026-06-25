@@ -17,16 +17,18 @@ BROADCAST_INTERVAL = 15
 LEAD_TIMEOUT = 300
 FOLLOW_TIMEOUT = 120
 LEAD_LOOK_INTERVAL = 10
+FORK_FOOD_THRESHOLD = 30
+FORK_INTERVAL = 50
 
 TOWARD_DIRECTION = {
     0: [],
     1: ["Forward"],
     2: ["Forward"],
-    3: ["Right", "Forward"],
-    4: ["Right", "Right", "Forward"],
+    3: ["Left", "Forward"],
+    4: ["Left", "Left", "Forward"],
     5: ["Right", "Right", "Forward"],
-    6: ["Left", "Left", "Forward"],
-    7: ["Left", "Forward"],
+    6: ["Right", "Right", "Forward"],
+    7: ["Right", "Forward"],
     8: ["Forward"],
 }
 
@@ -53,7 +55,7 @@ class Brain:
         self.player = player
         self.state = State.EXPLORE
         self._action_queue = []
-        self._steps_since_look = 0
+        self._steps_since_look = LOOK_INTERVAL - 1
         self._look_ready = False
         self._incanting = False
         self._follow_direction = None
@@ -61,6 +63,7 @@ class Brain:
         self._lead_ticks = 0
         self._broadcast_ticks = 0
         self._lead_look_ticks = 0
+        self._fork_ticks = 0
 
     def on_look(self):
         self._look_ready = True
@@ -93,7 +96,13 @@ class Brain:
 
         if self.state == State.SURVIVE:
             self._survive(send_fn, pending)
-        elif self.state == State.EXPLORE:
+            return
+
+        if self.state not in (State.ELEVATE, State.LEAD, State.FOLLOW):
+            if self._try_fork(send_fn, pending):
+                return
+
+        if self.state == State.EXPLORE:
             self._explore(send_fn, pending)
         elif self.state == State.COLLECT:
             self._collect(send_fn, pending)
@@ -135,7 +144,8 @@ class Brain:
             return
 
         if not missing:
-            self.state = State.ELEVATE
+            if self.player.can_elevate():
+                self.state = State.ELEVATE
             return
 
         if self.state == State.EXPLORE and self._look_ready:
@@ -157,11 +167,11 @@ class Brain:
             self._look_ready = False
             idx = find_resource(self.player.last_look, "food")
             if idx == 0:
-                self._action_queue.append("Take food")
+                self._action_queue.extend(["Take food", "Inventory"])
                 return
             if idx > 0:
                 self._action_queue.extend(navigate_to_tile(idx))
-                self._action_queue.append("Take food")
+                self._action_queue.extend(["Take food", "Inventory"])
                 return
         self._scan_or_wander(send_fn, pending)
 
@@ -183,11 +193,11 @@ class Brain:
             for resource in missing:
                 idx = find_resource(self.player.last_look, resource)
                 if idx == 0:
-                    self._action_queue.append(f"Take {resource}")
+                    self._action_queue.extend([f"Take {resource}", "Inventory"])
                     return
                 if idx > 0:
                     self._action_queue.extend(navigate_to_tile(idx))
-                    self._action_queue.append(f"Take {resource}")
+                    self._action_queue.extend([f"Take {resource}", "Inventory"])
                     return
         self._scan_or_wander(send_fn, pending)
 
@@ -254,9 +264,19 @@ class Brain:
         self._action_queue.extend(moves)
         self._follow_direction = None
 
+    def _try_fork(self, send_fn, pending):
+        self._fork_ticks += 1
+        if (self._fork_ticks >= FORK_INTERVAL
+                and self.player.inventory.get("food", 0) > FORK_FOOD_THRESHOLD
+                and pending == 0):
+            self._fork_ticks = 0
+            send_fn("Fork")
+            return True
+        return False
+
     def _scan_or_wander(self, send_fn, pending):
         if pending == 0:
             self._steps_since_look = 0
             send_fn("Look")
-            return
-        send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))
+        elif pending < 2:
+            send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))

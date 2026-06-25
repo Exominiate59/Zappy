@@ -8,9 +8,11 @@
 import sys
 import socket
 import select
+import subprocess
 
 from protocol import LineBuffer, parse_line, MessageType
 from player import Player
+from brain import Brain
 
 MAX_PENDING_COMMANDS = 10
 RECV_SIZE = 4096
@@ -23,23 +25,19 @@ class Client:
         self.host = host
         self.sock = None
         self.player = None
+        self.brain = None
         self._buf = LineBuffer()
         self._pending = 0
         self._alive = True
         self._incanting = False
         self._line_queue = []
-
-    # ------------------------------------------------------------------ #
-    #  Connection & handshake                                              #
-    # ------------------------------------------------------------------ #
+        self._cmd_queue = []
 
     def connect(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((self.host, self.port))
 
-    def _recv_line_blocking(self):
-        """Read bytes until a full line is available (used only during handshake).
-        Handles the case where recv returns multiple lines at once."""
+    def _recv_handshake_line(self):
         if self._line_queue:
             return self._line_queue.pop(0)
         while True:
@@ -64,12 +62,9 @@ class Client:
         width, height = map(int, world_line.strip().split())
 
         self.player = Player(self.team, width, height, slot)
+        self.brain = Brain(self.player)
         self.sock.setblocking(False)
         print(f"Connected — team={self.team} slot={slot} world={width}x{height}")
-
-    # ------------------------------------------------------------------ #
-    #  Send                                                                #
-    # ------------------------------------------------------------------ #
 
     def _send_raw(self, data):
         self.sock.sendall(data.encode())
@@ -79,11 +74,8 @@ class Client:
             return False
         self._send_raw(command + "\n")
         self._pending += 1
+        self._cmd_queue.append(command)
         return True
-
-    # ------------------------------------------------------------------ #
-    #  Receive & dispatch                                                  #
-    # ------------------------------------------------------------------ #
 
     def _handle_message(self, msg):
         if msg.type == MessageType.DEAD:
@@ -102,11 +94,12 @@ class Client:
             self._incanting = True
             return
 
-        if msg.type == MessageType.BROADCAST:
-            return
-
-        # Every other message is a response to a queued command
         self._pending = max(0, self._pending - 1)
+        cmd = self._cmd_queue.pop(0) if self._cmd_queue else ""
+
+        if cmd == "Fork" and msg.type == MessageType.OK:
+            self._spawn_child()
+            return
 
         if msg.type == MessageType.KO and self._incanting:
             self._incanting = False
@@ -121,17 +114,14 @@ class Client:
             print(f"Level up! Now level {self.player.level}")
         elif msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
-
+            self.brain.on_look()
         elif msg.type == MessageType.INVENTORY:
             self.player.update_inventory(msg.data["tiles"])
 
-        elif msg.type == MessageType.CURRENT_LEVEL:
-            self.player.level = msg.data["level"]
-            print(f"Level up! Now level {self.player.level}")
-
-    # ------------------------------------------------------------------ #
-    #  Main loop                                                           #
-    # ------------------------------------------------------------------ #
+    def _flush_handshake_buffer(self):
+        for line in self._line_queue:
+            self._handle_message(parse_line(line))
+        self._line_queue.clear()
 
     def run(self):
         self.connect()
@@ -150,14 +140,14 @@ class Client:
                 if not data:
                     break
                 for line in self._buf.feed(data):
-                    msg = parse_line(line)
-                    self._handle_message(msg)
+                    self._handle_message(parse_line(line))
 
             self._think()
 
         self.sock.close()
 
+    def _spawn_child(self):
+        subprocess.Popen(sys.argv)
+
     def _think(self):
-        """Placeholder — brain will be wired here in later steps."""
-        if self._pending == 0:
-            self.send_command("Inventory")
+        self.brain.tick(self.send_command, self._pending)

@@ -13,8 +13,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <poll.h>
-#include "../include/Server.hpp"
-#include "../include/Protocol.hpp"
+#include "Server.hpp"
+#include "Protocol.hpp"
 
 Server::Server(const Config &config)
     : _config(config), _map(config.width, config.height), _serverFd(-1)
@@ -68,6 +68,9 @@ void Server::_acceptClient()
 
 void Server::_removeClient(int fd)
 {
+    for (auto &p : _players)
+        if (p.fd == fd)
+            broadcastPdi(p.id, _clients);
     close(fd);
     _players.erase(std::remove_if(_players.begin(), _players.end(),
         [fd](const Player &p) { return p.fd == fd; }), _players.end());
@@ -101,9 +104,13 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     }
 
     _players.push_back(p);
+    client.playerId = p.id;
     std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
         << " team=" << p.teamName << "\n";
     sendPnw(p, _clients);
+    for (auto &c : _clients)
+        if (c.type == ClientType::GUI)
+            sendPin(c.fd, p);
 }
 
 void Server::_handleData(Client &client)
@@ -135,6 +142,12 @@ void Server::_handleData(Client &client)
             }
             if (client.type == ClientType::AI)
                 _playerSpawn(client, line);
+            else if (client.type == ClientType::GUI) {
+                for (const auto &p : _players) {
+                    sendPnw(p, _clients);
+                    sendPin(client.fd, p);
+                }
+            }
         }
         else {
             if (line.size() > 1024) {
@@ -145,7 +158,7 @@ void Server::_handleData(Client &client)
                 handleGuiCmd(client, line, _players, _config);
             else if (client.cmdQueue.size() < 10) {
                 int ticks = getCmdTicks(line);
-                client.cmdQueue.push_back({line, ticks});
+                client.cmdQueue.push_back({line, ticks, {}});
             }
         }
     }
@@ -156,9 +169,42 @@ void Server::_tick()
     for (auto &c : _clients) {
         if (c.type != ClientType::AI || c.cmdQueue.empty())
             continue;
+        Player *p = nullptr;
+        for (auto &pl : _players)
+            if (pl.id == c.playerId) { p = &pl; break; }
+        if (p && p->frozen && c.cmdQueue[0].cmd != "Incantation")
+            continue;
+        if (c.cmdQueue[0].cmd == "Incantation" && c.cmdQueue[0].participants.empty() && p) {
+            std::vector<int> participants = checkIncantation(*p, _players, _map);
+            if (participants.empty()) {
+                sendRaw(c.fd, "ko\n");
+                c.cmdQueue.erase(c.cmdQueue.begin());
+                continue;
+            }
+            c.cmdQueue[0].participants = participants;
+            sendRaw(c.fd, "Elevation underway\n");
+            for (auto &pl : _players)
+                for (int id : participants)
+                    if (pl.id == id)
+                        pl.frozen = true;
+            std::string pic = "pic " + std::to_string(p->x) + " "
+                + std::to_string(p->y) + " " + std::to_string(p->level);
+            for (int id : participants)
+                pic += " #" + std::to_string(id);
+            pic += "\n";
+            for (auto &cl : _clients)
+                if (cl.type == ClientType::GUI)
+                    sendRaw(cl.fd, pic);
+        }
         c.cmdQueue[0].ticksLeft--;
         if (c.cmdQueue[0].ticksLeft <= 0) {
-            handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map, _clients, _eggs, _nextEggId);
+            if (c.cmdQueue[0].cmd == "Incantation" && p) {
+                endIncantation(*p, c.cmdQueue[0].participants,
+                    _players, _map, _clients);
+            } else {
+                handleAiCmd(c, c.cmdQueue[0].cmd, _players, _config, _map,
+                    _clients, _eggs, _nextEggId);
+            }
             c.cmdQueue.erase(c.cmdQueue.begin());
         }
     }
@@ -168,8 +214,14 @@ void Server::_tick()
         if (p.foodTicks <= 0) {
             p.inventory.food--;
             p.foodTicks = 126;
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendPin(c.fd, p);
             if (p.inventory.food <= 0) {
                 sendRaw(p.fd, "dead\n");
+                for (auto &c : _clients)
+                    if (c.type == ClientType::GUI)
+                        sendRaw(c.fd, "pdi #" + std::to_string(p.id) + "\n");
                 deadFds.push_back(p.fd);
             }
         }
@@ -191,6 +243,9 @@ void Server::_tick()
     if (_respawnCounter >= 20) {
         _map.respawnResources();
         _respawnCounter = 0;
+        for (int y = 0; y < (int)_config.height; y++)
+            for (int x = 0; x < (int)_config.width; x++)
+                broadcastBct(x, y, _map.getTile(x, y), _clients);
     }
     _checkVictory();
 }
@@ -220,7 +275,7 @@ void Server::run()
         fds.push_back({_serverFd, POLLIN, 0});
         for (auto &client : _clients)
             fds.push_back({client.fd, POLLIN, 0});
-        int timeout_ms = 1000 / _config.freq;
+        int timeout_ms = (_config.freq > 0) ? (1000 / _config.freq) : 100;
         int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
             break;

@@ -13,6 +13,7 @@
 #include "Map.hpp"
 #include "Player.hpp"
 #include "Commands.hpp"
+#include "Tile.hpp"
 
 struct Client;
 
@@ -22,6 +23,9 @@ void sendGui(Client &client, const Config &config, Map &map);
 void sendAiHandshake(int fd, const Config &config);
 bool handleHandshake(Client &client, const std::string &line,
     const Config &config, Map &map);
+void sendBct(int fd, int x, int y, const Tile &t);
+void broadcastBct(int x, int y, const Tile &t, std::vector<Client> &clients);
+void broadcastPdi(int playerId, std::vector<Client> &clients);
 void sendPnw(const Player &p, std::vector<Client> &clients);
 void sendPpo(int fd, const Player &p);
 void sendPlv(int fd, const Player &p);

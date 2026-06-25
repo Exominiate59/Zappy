@@ -8,17 +8,63 @@
 #include <sstream>
 #include <iostream>
 #include <sys/socket.h>
-#include "../include/Protocol.hpp"
-#include "../include/Server.hpp"
+#include "Protocol.hpp"
+#include "Server.hpp"
 
 void sendRaw(int fd, const std::string &msg)
 {
-    send(fd, msg.c_str(), msg.size(), 0);
+    if (fd < 0) return;
+    send(fd, msg.c_str(), msg.size(), MSG_NOSIGNAL);
 }
 
 void sendWelcome(int fd)
 {
     sendRaw(fd, "WELCOME\n");
+}
+
+static std::string formatBct(int x, int y, Map &map)
+{
+    const Tile &t = map.getTile(x, y);
+    std::ostringstream ss;
+    ss << "bct " << x << " " << y
+       << " " << t.food
+       << " " << t.linemate
+       << " " << t.deraumere
+       << " " << t.sibur
+       << " " << t.mendiane
+       << " " << t.phiras
+       << " " << t.thystame
+       << "\n";
+    return ss.str();
+}
+
+void sendBct(int fd, int x, int y, const Tile &t)
+{
+    std::ostringstream ss;
+    ss << "bct " << x << " " << y
+       << " " << t.food
+       << " " << t.linemate
+       << " " << t.deraumere
+       << " " << t.sibur
+       << " " << t.mendiane
+       << " " << t.phiras
+       << " " << t.thystame
+       << "\n";
+    sendRaw(fd, ss.str());
+}
+
+void broadcastBct(int x, int y, const Tile &t, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendBct(c.fd, x, y, t);
+}
+
+void broadcastPdi(int playerId, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pdi #" + std::to_string(playerId) + "\n");
 }
 
 void sendGui(Client &client, const Config &config, Map &map)
@@ -29,22 +75,11 @@ void sendGui(Client &client, const Config &config, Map &map)
     for (const auto &team : config.teamNames)
         sendRaw(client.fd, "tna " + team + "\n");
 
-    for (int y = 0; y < (int)config.height; y++) {
-        for (int x = 0; x < (int)config.width; x++) {
-            const Tile &t = map.getTile(x, y);
-            std::ostringstream ss;
-            ss << "bct " << x << " " << y
-               << " " << t.food
-               << " " << t.linemate
-               << " " << t.deraumere
-               << " " << t.sibur
-               << " " << t.mendiane
-               << " " << t.phiras
-               << " " << t.thystame
-               << "\n";
-            sendRaw(client.fd, ss.str());
-        }
-    }
+    sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
+
+    for (int y = 0; y < (int)config.height; y++)
+        for (int x = 0; x < (int)config.width; x++)
+            sendRaw(client.fd, formatBct(x, y, map));
 }
 
 void sendAiHandshake(int fd, const Config &config)
@@ -129,15 +164,40 @@ void handleGuiCmd(Client &client, const std::string &line,
         sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
         return;
     }
-    if (line.substr(0, 4) == "sst ") {
-        config.freq = std::stoi(line.substr(4));
-        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+    if (line.size() > 4 && line.substr(0, 4) == "sst ") {
+        try {
+            int freq = std::stoi(line.substr(4));
+            if (freq > 0) {
+                config.freq = freq;
+                sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+            } else {
+                sendRaw(client.fd, "ko\n");
+            }
+        } catch (const std::exception &) {
+            sendRaw(client.fd, "ko\n");
+        }
         return;
     }
-    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
-        && line.substr(0, 4) != "pin ")
+    if (line.size() < 4 || (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
+        && line.substr(0, 4) != "pin "))
         return;
-    int id = std::stoi(line.substr(5));
+    if (line.size() < 6) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
+    std::string idStr = line.substr(5);
+    if (!idStr.empty() && idStr[0] == '#') idStr = idStr.substr(1);
+    if (idStr.empty()) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
+    int id;
+    try {
+        id = std::stoi(idStr);
+    } catch (const std::exception &) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
     Player *p = findPlayer(id, players);
     if (!p)
         return;
@@ -173,13 +233,24 @@ void SendConnect_nbr(int fd, const Player &p,
     sendRaw(fd, std::to_string(remaining) + "\n");
 }
 
+static int resourceIndex(const std::string &obj)
+{
+    static const char *names[] = {
+        "food", "linemate", "deraumere", "sibur", "mendiane", "phiras", "thystame"
+    };
+    for (int i = 0; i < 7; i++)
+        if (obj == names[i])
+            return i;
+    return -1;
+}
+
 void handleAiCmd(Client &client, const std::string &line,
     std::vector<Player> &players, const Config &config, Map &map,
     std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId)
 {
     Player *p = nullptr;
     for (auto &pl : players) {
-        if (pl.fd == client.fd) {
+        if (pl.id == client.playerId) {
             p = &pl;
             break;
         }
@@ -192,16 +263,45 @@ void handleAiCmd(Client &client, const std::string &line,
         SendConnect_nbr(client.fd, *p, players, config);
     } else if (line == "Forward") {
         sendRaw(client.fd, cmdForward(*p, map));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line == "Right") {
         sendRaw(client.fd, cmdRight(*p));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line == "Left") {
         sendRaw(client.fd, cmdLeft(*p));
+        for (auto &c : clients)
+            if (c.type == ClientType::GUI)
+                sendPpo(c.fd, *p);
     } else if (line.substr(0, 5) == "Take ") {
         std::string obj = line.substr(5);
-        sendRaw(client.fd, cmdTake(*p, map, obj));
+        std::string res = cmdTake(*p, map, obj);
+        sendRaw(client.fd, res);
+        if (res == "ok\n") {
+            std::string bct = formatBct(p->x, p->y, map);
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI) {
+                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
+                    sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
+                }
+        }
     } else if (line.substr(0, 4) == "Set ") {
         std::string obj = line.substr(4);
-        sendRaw(client.fd, cmdSet(*p, map, obj));
+        std::string res = cmdSet(*p, map, obj);
+        sendRaw(client.fd, res);
+        if (res == "ok\n") {
+            std::string bct = formatBct(p->x, p->y, map);
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI) {
+                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
+                    sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
+                }
+        }
     } else if (line == "Look") {
         sendRaw(client.fd, cmdLook(*p, map, players));
     } else if (line.substr(0, 10) == "Broadcast ") {

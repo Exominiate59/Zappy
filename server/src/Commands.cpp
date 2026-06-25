@@ -5,11 +5,11 @@
 ** Commands.cpp
 */
 
-#include "../include/Commands.hpp"
-#include "../include/Tile.hpp"
+#include "Commands.hpp"
+#include "Tile.hpp"
 #include <cmath>
-#include "../include/Protocol.hpp"
-#include "../include/Server.hpp"
+#include "Protocol.hpp"
+#include "Server.hpp"
 
 std::string cmdRight(Player &player)
 {
@@ -167,6 +167,12 @@ int getCmdTicks(const std::string &cmd)
 {
     if (cmd == "Incantation")
         return 300;
+    if (cmd == "Fork")
+        return 42;
+    if (cmd == "Inventory")
+        return 1;
+    if (cmd == "Connect_nbr")
+        return 0;
     return 7;
 }
 
@@ -217,6 +223,9 @@ std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
             p.x = map.wrap(p.x + dx, map.getWidth());
             p.y = map.wrap(p.y + dy, map.getHeight());
             sendRaw(p.fd, "eject: " + std::to_string(K) + "\n");
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendPpo(c.fd, p);
             ejected = true;
         }
     }
@@ -251,9 +260,100 @@ std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
     egg.hatched = false;
     eggs.push_back(egg);
 
-    for (auto &c : clients)
-        if (c.type == ClientType::GUI)
+    for (auto &c : clients) {
+        if (c.type == ClientType::GUI) {
             sendRaw(c.fd, "pfk #" + std::to_string(player.id) + "\n");
+            sendRaw(c.fd, "enw #" + std::to_string(egg.id) + " #"
+                + std::to_string(player.id) + " "
+                + std::to_string(egg.x) + " " + std::to_string(egg.y) + "\n");
+        }
+    }
 
     return "ok\n";
+}
+
+static const IncantationReq INCANTATION_TABLE[7] = {
+    {1, 1, 0, 0, 0, 0, 0},
+    {2, 1, 1, 1, 0, 0, 0},
+    {2, 2, 0, 1, 0, 2, 0},
+    {4, 1, 1, 2, 0, 1, 0},
+    {4, 1, 2, 1, 3, 0, 0},
+    {6, 1, 2, 3, 0, 1, 0},
+    {6, 2, 2, 2, 2, 2, 1},
+};
+
+const IncantationReq &getIncantationReq(int level)
+{
+    return INCANTATION_TABLE[level - 1];
+}
+
+std::vector<int> checkIncantation(Player &player, std::vector<Player> &players, Map &map)
+{
+    if (player.level < 1 || player.level > 7)
+        return {};
+    const IncantationReq &req = getIncantationReq(player.level);
+    Tile &t = map.getTile(player.x, player.y);
+
+    if (t.linemate < req.linemate || t.deraumere < req.deraumere
+        || t.sibur < req.sibur || t.mendiane < req.mendiane
+        || t.phiras < req.phiras || t.thystame < req.thystame)
+        return {};
+
+    std::vector<int> participants;
+    for (auto &p : players) {
+        if (p.x == player.x && p.y == player.y && p.level == player.level)
+            participants.push_back(p.id);
+    }
+    if ((int)participants.size() < req.nbPlayers)
+        return {};
+    return participants;
+}
+
+void endIncantation(Player &player, std::vector<int> &participants,
+    std::vector<Player> &players, Map &map, std::vector<Client> &clients)
+{
+    std::vector<int> check = checkIncantation(player, players, map);
+    bool success = !check.empty();
+
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pie " + std::to_string(player.x) + " "
+                + std::to_string(player.y) + " "
+                + (success ? "ok" : "ko") + "\n");
+
+    for (auto &p : players) {
+        for (int id : participants) {
+            if (p.id == id) {
+                p.frozen = false;
+                if (success)
+                    sendRaw(p.fd, "Current level: "
+                        + std::to_string(player.level + 1) + "\n");
+                break;
+            }
+        }
+    }
+
+    if (success) {
+        const IncantationReq &req = getIncantationReq(player.level);
+        Tile &t = map.getTile(player.x, player.y);
+        t.linemate -= req.linemate;
+        t.deraumere -= req.deraumere;
+        t.sibur -= req.sibur;
+        t.mendiane -= req.mendiane;
+        t.phiras -= req.phiras;
+        t.thystame -= req.thystame;
+
+        broadcastBct(player.x, player.y, t, clients);
+
+        for (auto &p : players)
+            for (int id : participants)
+                if (p.id == id) {
+                    p.level++;
+                    for (auto &c : clients)
+                        if (c.type == ClientType::GUI)
+                            sendPlv(c.fd, p);
+                }
+    } else {
+        sendRaw(player.fd, "ko\n");
+    }
 }

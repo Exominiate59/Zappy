@@ -22,6 +22,7 @@ enum class ClientType {
 struct PendingCmd {
     std::string cmd;
     int ticksLeft;
+    std::vector<int> participants;
 };
 
 struct Client {
@@ -29,6 +30,7 @@ struct Client {
     ClientType type;
     std::string buf;
     std::vector<PendingCmd> cmdQueue;
+    int playerId = -1;
 };
 
 struct Egg {

@@ -27,3 +27,13 @@ std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
     std::vector<Client> &clients, std::vector<Egg> &eggs);
 std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
     std::vector<Client> &clients);
+
+struct IncantationReq {
+    int nbPlayers;
+    int linemate, deraumere, sibur, mendiane, phiras, thystame;
+};
+
+const IncantationReq &getIncantationReq(int level);
+std::vector<int> checkIncantation(Player &player, std::vector<Player> &players, Map &map);
+void endIncantation(Player &player, std::vector<int> &participants,
+    std::vector<Player> &players, Map &map, std::vector<Client> &clients);
