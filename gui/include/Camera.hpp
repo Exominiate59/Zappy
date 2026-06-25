@@ -18,6 +18,7 @@ public:
     void onKeyReleased(sf::Keyboard::Key key);
     void onFocusLost();
     void handleInput(float dt);
+    void onResize(sf::RenderWindow &window);
     void applyTo(sf::RenderWindow &window) const;
     void resetTo(sf::RenderWindow &window) const;
     void resetView(sf::RenderWindow &window);

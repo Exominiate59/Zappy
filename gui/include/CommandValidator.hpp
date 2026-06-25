@@ -15,5 +15,6 @@ public:
 
 private:
     static bool isUint(const std::string &s);
+    static bool isFrequency(const std::string &s);
     static bool isId(const std::string &s);
 };
