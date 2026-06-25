@@ -34,13 +34,7 @@ void Death::draw(sf::RenderWindow &window, const GameState &state) const
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
     const float size  = std::min(tileW, tileH) / 2.5f;
 
-    std::vector<int> toRemove;
-    for (auto &[id, dp] : state.dyingPlayers) {
-        dp.timeLeft -= dt;
-        if (dp.timeLeft <= 0.f) {
-            toRemove.push_back(id);
-            continue;
-        }
+    for (const auto &[id, dp] : state.dyingPlayers) {
         const float alpha = dp.timeLeft;
         const float cx    = dp.player.x * tileW + tileW / 2.f;
         const float cy    = dp.player.y * tileH + tileH / 2.f;
