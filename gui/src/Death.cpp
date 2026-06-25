@@ -7,10 +7,24 @@
 
 #include <algorithm>
 #include <vector>
+#include <cstdint>
 #include "Death.hpp"
 #include "Layout.hpp"
 
-void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
+void Death::update(GameState &state, float dt) const
+{
+    std::vector<int> toRemove;
+
+    for (auto &[id, dp] : state.dyingPlayers) {
+        dp.timeLeft -= dt;
+        if (dp.timeLeft <= 0.f)
+            toRemove.push_back(id);
+    }
+    for (int id : toRemove)
+        state.dyingPlayers.erase(id);
+}
+
+void Death::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -20,13 +34,7 @@ void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
     const float size  = std::min(tileW, tileH) / 2.5f;
 
-    std::vector<int> toRemove;  // me permet de stocker l'id du jouer pour le supp après sinon ça crash 
-    for (auto &[id, dp] : state.dyingPlayers) {
-        dp.timeLeft -= dt;
-        if (dp.timeLeft <= 0.f) {
-            toRemove.push_back(id);
-            continue;
-        }
+    for (const auto &[id, dp] : state.dyingPlayers) {
         const float alpha = dp.timeLeft;
         const float cx    = dp.player.x * tileW + tileW / 2.f;
         const float cy    = dp.player.y * tileH + tileH / 2.f;
@@ -45,6 +53,4 @@ void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
         v.setPosition(sf::Vector2f(cx, cy));
         window.draw(v);
     }
-    for (int id : toRemove)
-        state.dyingPlayers.erase(id);
 }
