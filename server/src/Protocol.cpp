@@ -94,19 +94,19 @@ bool handleHandshake(Client &client, const std::string &line,
 {
     if (line == "GRAPHIC") {
         client.type = ClientType::GUI;
-        std::cout << "fd=" << client.fd << " identified as GUI\n";
+        std::cout << "  \033[36m\033[1m[GUI]\033[0m connected   fd=" << client.fd << "\n";
         sendGui(client, config, map);
         return true;
     }
     for (const auto &team : config.teamNames) {
         if (line == team) {
             client.type = ClientType::AI;
-            std::cout << "fd=" << client.fd << " identified as AI (team=" << team << ")\n";
+            std::cout << "  \033[33m\033[1m[AI]\033[0m  team=" << team << "   fd=" << client.fd << "\n";
             sendAiHandshake(client.fd, config);
             return true;
         }
     }
-    std::cout << "fd=" << client.fd << " unknown handshake: " << line << "\n";
+    std::cout << "  \033[31m\033[1m[?]\033[0m   unknown: " << line << "   fd=" << client.fd << "\n";
     sendRaw(client.fd, "ko\n");
     return false;
 }
@@ -312,6 +312,6 @@ void handleAiCmd(Client &client, const std::string &line,
     } else if (line == "Fork") {
         sendRaw(client.fd, cmdFork(*p, eggs, nextEggId, clients));
     } else {
-        std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+        std::cout << "  \033[35m\033[1m[CMD]\033[0m unknown: " << line << "   fd=" << client.fd << "\n";
     }
 }

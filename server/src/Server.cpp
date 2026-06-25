@@ -48,7 +48,6 @@ void Server::_initSocket()
     if (listen(_serverFd, 10) < 0)
         throw std::runtime_error("listen() failed");
 
-    std::cout << "Server listening on port " << _config.port << "\n";
 }
 
 void Server::_acceptClient()
@@ -62,8 +61,8 @@ void Server::_acceptClient()
 
     _clients.push_back({clientFd, ClientType::UNKNOWN, "", {}});
     sendWelcome(clientFd);
-    std::cout << "New client: fd=" << clientFd
-              << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
+    std::cout << "  \033[32m\033[1m[+]\033[0m   " << inet_ntoa(clientAddr.sin_addr)
+              << "   fd=" << clientFd << "\n";
 }
 
 void Server::_removeClient(int fd)
@@ -76,7 +75,7 @@ void Server::_removeClient(int fd)
         [fd](const Player &p) { return p.fd == fd; }), _players.end());
     _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
         [fd](const Client &c) { return c.fd == fd; }), _clients.end());
-    std::cout << "Client disconnected: fd=" << fd << "\n";
+    std::cout << "  \033[31m\033[1m[-]\033[0m   disconnected   fd=" << fd << "\n";
 }
 
 void Server::_spawnInitialEggs()
@@ -94,7 +93,6 @@ void Server::_spawnInitialEggs()
             _eggs.push_back(egg);
         }
     }
-    std::cout << "Spawned " << _eggs.size() << " initial eggs\n";
 }
 
 void Server::_playerSpawn(Client &client, const std::string &line)
@@ -123,8 +121,8 @@ void Server::_playerSpawn(Client &client, const std::string &line)
 
     _players.push_back(p);
     client.playerId = p.id;
-    std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
-        << " team=" << p.teamName << "\n";
+    std::cout << "  \033[33m\033[1m[#" << p.id << "]\033[0m spawned"
+              << "   team=" << p.teamName << "   pos=(" << p.x << "," << p.y << ")\n";
     sendPnw(p, _clients);
     for (auto &c : _clients)
         if (c.type == ClientType::GUI)
@@ -164,6 +162,12 @@ void Server::_handleData(Client &client)
                 for (const auto &p : _players) {
                     sendPnw(p, _clients);
                     sendPin(client.fd, p);
+                }
+                for (const auto &e : _eggs) {
+                    int pid = (e.playerId > 0) ? e.playerId : 0;
+                    sendRaw(client.fd, "enw #" + std::to_string(e.id) + " #"
+                        + std::to_string(pid) + " "
+                        + std::to_string(e.x) + " " + std::to_string(e.y) + "\n");
                 }
             }
         }
