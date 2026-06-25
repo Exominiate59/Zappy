@@ -7,10 +7,24 @@
 
 #include <algorithm>
 #include <vector>
+#include <cstdint>
 #include "Death.hpp"
 #include "Layout.hpp"
 
-void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
+void Death::update(GameState &state, float dt) const
+{
+    std::vector<int> toRemove;
+
+    for (auto &[id, dp] : state.dyingPlayers) {
+        dp.timeLeft -= dt;
+        if (dp.timeLeft <= 0.f)
+            toRemove.push_back(id);
+    }
+    for (int id : toRemove)
+        state.dyingPlayers.erase(id);
+}
+
+void Death::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -44,6 +58,4 @@ void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
         v.setPosition(sf::Vector2f(cx, cy));
         window.draw(v);
     }
-    for (int id : toRemove)
-        state.dyingPlayers.erase(id);
 }
