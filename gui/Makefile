@@ -25,6 +25,7 @@ SRC		= src/main.cpp \
 		  src/Frequency.cpp \
 		  src/Camera.cpp \
 		  src/Console.cpp \
+		  src/ConsoleCommandHandler.cpp \
 		  src/CommandValidator.cpp \
 		  src/MessagesView.cpp \
 		  src/IncantationView.cpp \

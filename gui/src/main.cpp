@@ -25,6 +25,7 @@
 #include "TileInfo.hpp"
 #include "MapInfo.hpp"
 #include "Console.hpp"
+#include "ConsoleCommandHandler.hpp"
 #include "CommandValidator.hpp"
 #include "MessagesView.hpp"
 #include "IncantationView.hpp"
@@ -76,6 +77,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     Legend legend(font);
     TileInfo tileInfo(font);
     Console console;
+    ConsoleCommandHandler commandHandler;
     CommandValidator validator;
     MessagesView messages(font);
     IncantationView incantation;
@@ -115,12 +117,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
             }
         }
         camera.handleInput(dt);
-        for (const auto &cmd : console.poll()) {
-            if (validator.isValid(cmd))
-                net.send(cmd);
-            else
-                std::cerr << "[GUI] invalid command: " << cmd << "\n";
-        }
+        for (const auto &cmd : console.poll())
+            commandHandler.handle(cmd, validator, state, net);
         net.poll(parser, state);
 
         death.update(state, dt);

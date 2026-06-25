@@ -133,6 +133,12 @@ void Parser::parsePpo(std::istringstream &ss, GameState &state)
         state.players[id].y           = y;
         state.players[id].orientation = o;
     }
+    if (state.awaitingPrints.erase("ppo" + sid)) {
+        static const char *dir[5] = {"?", "Nord", "Est", "Sud", "Ouest"};
+        std::cout << sid << " (" << x << ", " << y << ") "
+                  << "orientation " << o
+                  << " (" << dir[(o >= 1 && o <= 4) ? o : 0] << ")\n";
+    }
 }
 
 void Parser::parsePlv(std::istringstream &ss, GameState &state)
@@ -144,6 +150,8 @@ void Parser::parsePlv(std::istringstream &ss, GameState &state)
     int id = parseId(sid);
     if (state.players.count(id))
         state.players[id].level = level;
+    if (state.awaitingPrints.erase("plv" + sid))
+        std::cout << sid << " : niveau " << level << "\n";
 }
 
 void Parser::parsePdi(std::istringstream &ss, GameState &state)
@@ -194,6 +202,8 @@ void Parser::parseSgt(std::istringstream &ss, GameState &state)
 {
     if (!(ss >> state.timeUnit))
         return;
+    if (state.awaitingPrints.erase("sgt"))
+        std::cout << "frequence actuelle : " << state.timeUnit << "\n";
 }
 
 void Parser::parseSst(std::istringstream &ss, GameState &state)
@@ -271,6 +281,17 @@ void Parser::parsePin(std::istringstream &ss, GameState &state)
     it->second.x         = x;
     it->second.y         = y;
     it->second.inventory = inv;
+
+    if (state.awaitingPrints.erase("pin" + sid)) {
+        static const char *names[7] = {
+            "food", "linemate", "deraumere", "sibur",
+            "mendiane", "phiras", "thystame"
+        };
+        std::cout << "[inventory] " << sid << " (" << x << ", " << y << ") :";
+        for (int i = 0; i < 7; i++)
+            std::cout << " " << names[i] << "=" << inv[i];
+        std::cout << "\n";
+    }
 }
 
 void Parser::parsePbc(std::istringstream &ss, GameState &state)

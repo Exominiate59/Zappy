@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <cstdint> 
 
-static constexpr float DURATION = 0.6f;
 
 void ExpulsionView::update(GameState &state, float dt) const
 {
