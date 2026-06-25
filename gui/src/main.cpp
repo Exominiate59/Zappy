@@ -92,6 +92,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
                 window.close();
             if (event->is<sf::Event::FocusLost>())
                 camera.onFocusLost();
+            if (event->is<sf::Event::Resized>())
+                camera.onResize(window);
             if (const auto *kp = event->getIf<sf::Event::KeyPressed>())
                 camera.onKeyPressed(kp->code);
             if (const auto *kr = event->getIf<sf::Event::KeyReleased>())
@@ -103,7 +105,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
                     } else if (panel.handleClick(click->position)) {
                     } else if (state.width > 0 && state.height > 0) {
                         const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
-                        const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+                        const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
                         const float tileW = mapW / state.width;
                         const float tileH = static_cast<float>(window.getSize().y) / state.height;
                         const int tx = static_cast<int>(world.x / tileW);
