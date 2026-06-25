@@ -12,7 +12,18 @@
 
 static constexpr float DURATION = 0.6f;
 
-void ExpulsionView::draw(sf::RenderWindow &window, GameState &state, float dt) const
+void ExpulsionView::update(GameState &state, float dt) const
+{
+    for (auto it = state.expulsions.begin(); it != state.expulsions.end();) {
+        it->timeLeft -= dt;
+        if (it->timeLeft <= 0.f)
+            it = state.expulsions.erase(it);
+        else
+            ++it;
+    }
+}
+
+void ExpulsionView::draw(sf::RenderWindow &window, const GameState &state) const
 {
     if (state.width == 0 || state.height == 0)
         return;
@@ -22,17 +33,12 @@ void ExpulsionView::draw(sf::RenderWindow &window, GameState &state, float dt) c
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
     const float maxR  = std::min(tileW, tileH) * 2.4f;
 
-    for (auto it = state.expulsions.begin(); it != state.expulsions.end();) {
-        it->timeLeft -= dt;
-        if (it->timeLeft <= 0.f) {
-            it = state.expulsions.erase(it);
-            continue;
-        }
-        const float life     = it->timeLeft / DURATION;          
-        const float progress = 1.f - life;                       
+    for (const Expulsion &e : state.expulsions) {
+        const float life     = e.timeLeft / DURATION;
+        const float progress = 1.f - life;
         const float radius   = maxR * (0.15f + 0.85f * progress);
-        const float cx       = it->x * tileW + tileW / 2.f;
-        const float cy       = it->y * tileH + tileH / 2.f;
+        const float cx       = e.x * tileW + tileW / 2.f;
+        const float cy       = e.y * tileH + tileH / 2.f;
         const auto  alpha    = static_cast<std::uint8_t>(life * 230.f);
 
         const float coreR  = maxR * 0.5f * life;
@@ -59,7 +65,5 @@ void ExpulsionView::draw(sf::RenderWindow &window, GameState &state, float dt) c
         wave2.setOutlineThickness(3.f);
         wave2.setOutlineColor(sf::Color(255, 90, 30, alpha));
         window.draw(wave2);
-
-        ++it;
     }
 }
