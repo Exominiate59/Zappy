@@ -43,11 +43,12 @@ void SidePanel::draw(sf::RenderWindow &window, const GameState &state,
 {
     const float winW   = static_cast<float>(window.getSize().x);
     const float winH   = static_cast<float>(window.getSize().y);
-    const float panelX = winW - SIDE_PANEL_W;
+    const float panelW = getSidePanelWidth(winW);
+    const float panelX = getPanelX(winW);
     const float x      = panelX + 10.f;
-    const float w      = SIDE_PANEL_W - 20.f;
+    const float w      = panelW - 20.f;
 
-    sf::RectangleShape bg(sf::Vector2f(SIDE_PANEL_W, winH));
+    sf::RectangleShape bg(sf::Vector2f(panelW, winH));
     bg.setFillColor(sf::Color(15, 15, 25, 230));
     bg.setPosition(sf::Vector2f(panelX, 0.f));
     window.draw(bg);
@@ -59,15 +60,15 @@ void SidePanel::draw(sf::RenderWindow &window, const GameState &state,
 
     float y = TOP;
 
-    y += drawHeader(window, _sections[0], panelX, y, SIDE_PANEL_W);
+    y += drawHeader(window, _sections[0], panelX, y, panelW);
     if (_sections[0].expanded)
         y += team.drawContent(window, state, x, y, w) + 6.f;
 
-    y += drawHeader(window, _sections[1], panelX, y, SIDE_PANEL_W);
+    y += drawHeader(window, _sections[1], panelX, y, panelW);
     if (_sections[1].expanded)
         y += mapInfo.drawContent(window, state, x, y, w) + 6.f;
 
-    y += drawHeader(window, _sections[2], panelX, y, SIDE_PANEL_W);
+    y += drawHeader(window, _sections[2], panelX, y, panelW);
     if (_sections[2].expanded)
         y += legend.drawContent(window, state, x, y, w) + 6.f;
 }
