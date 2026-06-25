@@ -28,6 +28,8 @@
 #include "CommandValidator.hpp"
 #include "MessagesView.hpp"
 #include "IncantationView.hpp"
+#include "ExpulsionView.hpp"
+#include "SidePanel.hpp"
 
 static void usage(const char *bin)
 {
@@ -77,6 +79,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     CommandValidator validator;
     MessagesView messages(font);
     IncantationView incantation;
+    ExpulsionView expulsion;
+    SidePanel panel(font);
 
     while (window.isOpen()) {
         float dt = clock.restart().asSeconds();
@@ -88,6 +92,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
                 if (click->button == sf::Mouse::Button::Left) {
                     if (camera.isResetButtonClicked(window, click->position)) {
                         camera.resetView(window);
+                    } else if (panel.handleClick(click->position)) {
                     } else if (state.width > 0 && state.height > 0) {
                         const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
                         const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
@@ -118,6 +123,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         map.draw(window, state);
         eggs.draw(window, state);
         eggs.drawHatchings(window, state, dt);
+        expulsion.draw(window, state, dt);
         incantation.draw(window, state, timerClock.getElapsedTime().asSeconds());
         players.draw(window, state);
         death.draw(window, state, dt);
@@ -126,11 +132,9 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
 
         camera.resetTo(window);
         tileInfo.draw(window, state);
-        teams.draw(window, state);
-        mapInfo.draw(window, state);
+        panel.draw(window, state, teams, mapInfo, legend);
         timer.draw(window, timerClock.getElapsedTime().asSeconds());
         frequency.draw(window, state);
-        legend.draw(window, state);
         messages.draw(window, state);
         camera.drawControls(window, font);
         camera.drawResetButton(window, font);
