@@ -58,6 +58,7 @@ class Server {
         void _playerSpawn(Client &client, const std::string &line);
         void _tick();
         void _checkVictory();
+        void _spawnInitialEggs();
 
         Config _config;
         Map _map;
