@@ -20,7 +20,7 @@ void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
     const float size  = std::min(tileW, tileH) / 2.5f;
 
-    std::vector<int> toRemove;  // me permet de stocker l'id du jouer pour le supp après sinon ça crash 
+    std::vector<int> toRemove;
     for (auto &[id, dp] : state.dyingPlayers) {
         dp.timeLeft -= dt;
         if (dp.timeLeft <= 0.f) {
@@ -32,7 +32,6 @@ void Death::draw(sf::RenderWindow &window, GameState &state, float dt) const
         const float cy    = dp.player.y * tileH + tileH / 2.f;
         const uint8_t a = static_cast<uint8_t>(alpha * 255);
 
-        // croix rouge pour mort d'un jouer -> changer en texture de mort si on  a le temps
         sf::RectangleShape h(sf::Vector2f(size, size / 5.f));
         h.setFillColor(sf::Color(220, 50, 50, a));
         h.setOrigin(sf::Vector2f(size / 2.f, size / 10.f));

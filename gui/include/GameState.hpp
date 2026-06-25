@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include <array>
 #include <optional>
 #include <utility>
@@ -86,4 +87,5 @@ struct GameState {
     std::vector<std::string> serverMessages;
     std::vector<Hatching> hatchings;
     std::vector<Expulsion> expulsions;
+    std::set<std::string> awaitingPrints;
 };
