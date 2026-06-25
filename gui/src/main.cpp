@@ -123,16 +123,20 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         }
         net.poll(parser, state);
 
+        death.update(state, dt);
+        eggs.updateHatchings(state, dt);
+        expulsion.update(state, dt);
+
         window.clear(sf::Color(20, 20, 20));
 
         camera.applyTo(window);
         map.draw(window, state);
         eggs.draw(window, state);
-        eggs.drawHatchings(window, state, dt);
-        expulsion.draw(window, state, dt);
+        eggs.drawHatchings(window, state);
+        expulsion.draw(window, state);
         incantation.draw(window, state, timerClock.getElapsedTime().asSeconds());
         players.draw(window, state);
-        death.draw(window, state, dt);
+        death.draw(window, state);
         players.drawLevels(window, state);
         players.drawCountBadges(window, state);
 
