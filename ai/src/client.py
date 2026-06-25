@@ -8,6 +8,7 @@
 import sys
 import socket
 import select
+import subprocess
 
 from protocol import LineBuffer, parse_line, MessageType
 from player import Player
@@ -28,14 +29,15 @@ class Client:
         self._buf = LineBuffer()
         self._pending = 0
         self._alive = True
+        self._incanting = False
         self._line_queue = []
+        self._cmd_queue = []
 
     def connect(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.connect((self.host, self.port))
 
-    def _recv_line_blocking(self):
-        # Handles the case where recv returns multiple lines at once
+    def _recv_handshake_line(self):
         if self._line_queue:
             return self._line_queue.pop(0)
         while True:
@@ -46,15 +48,15 @@ class Client:
                 return lines[0]
 
     def handshake(self):
-        welcome = self._recv_line_blocking()
+        welcome = self._recv_handshake_line()
         if welcome != "WELCOME":
             print(f"Expected WELCOME, got: {welcome}", file=sys.stderr)
             sys.exit(1)
 
         self._send_raw(self.team + "\n")
 
-        slot_line = self._recv_line_blocking()
-        world_line = self._recv_line_blocking()
+        slot_line = self._recv_handshake_line()
+        world_line = self._recv_handshake_line()
 
         slot = int(slot_line.strip())
         width, height = map(int, world_line.strip().split())
@@ -72,6 +74,7 @@ class Client:
             return False
         self._send_raw(command + "\n")
         self._pending += 1
+        self._cmd_queue.append(command)
         return True
 
     def _handle_message(self, msg):
@@ -80,28 +83,52 @@ class Client:
             self._alive = False
             return
 
-        if msg.type in (MessageType.EJECT, MessageType.BROADCAST):
+        if msg.type == MessageType.EJECT:
+            return
+
+        if msg.type == MessageType.BROADCAST:
+            self.brain.on_broadcast(msg.data["direction"], msg.data["text"])
+            return
+
+        if msg.type == MessageType.ELEVATION_UNDERWAY:
+            self._incanting = True
             return
 
         self._pending = max(0, self._pending - 1)
+        cmd = self._cmd_queue.pop(0) if self._cmd_queue else ""
 
-        if msg.type == MessageType.LOOK:
+        if cmd == "Fork" and msg.type == MessageType.OK:
+            self._spawn_child()
+            return
+
+        if msg.type == MessageType.KO and self._incanting:
+            self._incanting = False
+            self.brain.on_incantation_failed()
+            self.send_command("Inventory")
+            return
+
+        if msg.type == MessageType.CURRENT_LEVEL:
+            self._incanting = False
+            self.player.level = msg.data["level"]
+            self.brain.on_incantation_success()
+            print(f"Level up! Now level {self.player.level}")
+        elif msg.type == MessageType.LOOK:
             self.player.update_look(msg.data["tiles"])
             self.brain.on_look()
         elif msg.type == MessageType.INVENTORY:
             self.player.update_inventory(msg.data["tiles"])
-        elif msg.type == MessageType.CURRENT_LEVEL:
-            self.player.level = msg.data["level"]
-            print(f"Level up! Now level {self.player.level}")
+
+    def _flush_handshake_buffer(self):
+        for line in self._line_queue:
+            self._handle_message(parse_line(line))
+        self._line_queue.clear()
 
     def run(self):
         self.connect()
         self.handshake()
 
         while self._alive:
-            for line in self._line_queue:
-                self._handle_message(parse_line(line))
-            self._line_queue.clear()
+            self._flush_handshake_buffer()
 
             readable, _, _ = select.select([self.sock], [], [], 0.05)
 
@@ -118,6 +145,9 @@ class Client:
             self._think()
 
         self.sock.close()
+
+    def _spawn_child(self):
+        subprocess.Popen(sys.argv)
 
     def _think(self):
         self.brain.tick(self.send_command, self._pending)
