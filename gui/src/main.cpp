@@ -88,6 +88,12 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
+            if (event->is<sf::Event::FocusLost>())
+                camera.onFocusLost();
+            if (const auto *kp = event->getIf<sf::Event::KeyPressed>())
+                camera.onKeyPressed(kp->code);
+            if (const auto *kr = event->getIf<sf::Event::KeyReleased>())
+                camera.onKeyReleased(kr->code);
             if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
                 if (click->button == sf::Mouse::Button::Left) {
                     if (camera.isResetButtonClicked(window, click->position)) {
