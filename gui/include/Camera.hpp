@@ -14,6 +14,7 @@ public:
     Camera(sf::RenderWindow &window);
 
     void handleInput(float dt);
+    void onResize(sf::RenderWindow &window);
     void applyTo(sf::RenderWindow &window) const;
     void resetTo(sf::RenderWindow &window) const;
     void resetView(sf::RenderWindow &window);

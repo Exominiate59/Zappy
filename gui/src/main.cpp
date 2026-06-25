@@ -88,6 +88,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
+            if (event->is<sf::Event::Resized>())
+                camera.onResize(window);
             if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
                 if (click->button == sf::Mouse::Button::Left) {
                     if (camera.isResetButtonClicked(window, click->position)) {
