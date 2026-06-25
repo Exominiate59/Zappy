@@ -164,17 +164,40 @@ void handleGuiCmd(Client &client, const std::string &line,
         sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
         return;
     }
-    if (line.substr(0, 4) == "sst ") {
-        config.freq = std::stoi(line.substr(4));
-        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+    if (line.size() > 4 && line.substr(0, 4) == "sst ") {
+        try {
+            int freq = std::stoi(line.substr(4));
+            if (freq > 0) {
+                config.freq = freq;
+                sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+            } else {
+                sendRaw(client.fd, "ko\n");
+            }
+        } catch (const std::exception &) {
+            sendRaw(client.fd, "ko\n");
+        }
         return;
     }
-    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
-        && line.substr(0, 4) != "pin ")
+    if (line.size() < 4 || (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
+        && line.substr(0, 4) != "pin "))
         return;
+    if (line.size() < 6) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
     std::string idStr = line.substr(5);
     if (!idStr.empty() && idStr[0] == '#') idStr = idStr.substr(1);
-    int id = std::stoi(idStr);
+    if (idStr.empty()) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
+    int id;
+    try {
+        id = std::stoi(idStr);
+    } catch (const std::exception &) {
+        sendRaw(client.fd, "ko\n");
+        return;
+    }
     Player *p = findPlayer(id, players);
     if (!p)
         return;

@@ -275,7 +275,7 @@ void Server::run()
         fds.push_back({_serverFd, POLLIN, 0});
         for (auto &client : _clients)
             fds.push_back({client.fd, POLLIN, 0});
-        int timeout_ms = 1000 / _config.freq;
+        int timeout_ms = (_config.freq > 0) ? (1000 / _config.freq) : 100;
         int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
             break;
