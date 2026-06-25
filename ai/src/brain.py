@@ -2,281 +2,224 @@
 ## EPITECH PROJECT, 2024
 ## Zappy AI
 ## File description:
-## Brain — finite state machine driving the player
+## Brain — sense / think / act decision loop driving the player
 ##
 
-import random
-from enum import Enum, auto
+import os
 
 from navigation import navigate_to_tile, find_resource
 
-FOOD_CRITICAL = 5
-FOOD_SAFE = 20
-LOOK_INTERVAL = 8
-BROADCAST_INTERVAL = 15
-LEAD_TIMEOUT = 300
-FOLLOW_TIMEOUT = 120
-LEAD_LOOK_INTERVAL = 10
-FORK_FOOD_THRESHOLD = 30
-FORK_INTERVAL = 50
+FOOD_CRITICAL = 10
+FOOD_LOW = 30
+FOOD_TARGET = 50
+FOOD_INCANT_MIN = 25
+
+EXPLORE_MOVES = 2
+FORK_FOOD_MIN = 25
+FORKS_PER_NODE = 2
+MAX_GEN = 2
+FORK_COOLDOWN = 8
+BEACON_BROADCAST = 3
+FOLLOW_BUDGET = 15
+RALLY_WAIT = 15
 
 TOWARD_DIRECTION = {
     0: [],
     1: ["Forward"],
-    2: ["Forward"],
+    2: ["Forward", "Left", "Forward"],
     3: ["Left", "Forward"],
-    4: ["Left", "Left", "Forward"],
-    5: ["Right", "Right", "Forward"],
+    4: ["Left", "Forward", "Left", "Forward"],
+    5: ["Left", "Left", "Forward"],
     6: ["Right", "Right", "Forward"],
     7: ["Right", "Forward"],
-    8: ["Forward"],
+    8: ["Forward", "Right", "Forward"],
 }
-
-
-class State(Enum):
-    SURVIVE = auto()
-    EXPLORE = auto()
-    COLLECT = auto()
-    ELEVATE = auto()
-    LEAD = auto()
-    FOLLOW = auto()
 
 
 def _parse_zappy(text):
     parts = text.split(":")
     if len(parts) < 3 or parts[0] != "ZAPPY":
-        return None, None
+        return None, None, None
     level = int(parts[2]) if parts[2].isdigit() else None
-    return parts[1], level
+    return parts[1], level, parts[0]
 
 
 class Brain:
     def __init__(self, player):
         self.player = player
-        self.state = State.EXPLORE
-        self._action_queue = []
-        self._steps_since_look = LOOK_INTERVAL - 1
+        self._queue = []
         self._look_ready = False
         self._incanting = False
-        self._follow_direction = None
-        self._follow_ticks = 0
-        self._lead_ticks = 0
-        self._broadcast_ticks = 0
-        self._lead_look_ticks = 0
-        self._fork_ticks = 0
+        self._incant_ticks = 0
+        self._explore_step = 0
+        self._explore_decisions = 0
+        self._gen = int(os.environ.get("ZAPPY_GEN", "0"))
+        self._max_forks = FORKS_PER_NODE if self._gen < MAX_GEN else 0
+        self._forks = 0
+        self._last_fork_decision = -FORK_COOLDOWN
+        self._help_dir = None
+        self._follow_left = 0
+        self._rally_left = 0
+        self._beacon_count = 0
 
     def on_look(self):
         self._look_ready = True
 
-    def on_incantation_failed(self):
-        self._incanting = False
-        self.state = State.COLLECT
-
     def on_incantation_success(self):
         self._incanting = False
+        self._incant_ticks = 0
+        self._look_ready = False
+        self._queue.clear()
+
+    def on_incantation_failed(self):
+        self._incanting = False
+        self._incant_ticks = 0
+        self._look_ready = False
+        self._queue.clear()
 
     def on_broadcast(self, direction, text):
-        msg_type, level = _parse_zappy(text)
-        if msg_type is None or level != self.player.level:
+        team, level, tag = _parse_zappy(text)
+        if tag is None or team != self.player.team or level != self.player.level:
             return
-        if msg_type == "LEAD" and self.state not in (State.LEAD, State.ELEVATE, State.SURVIVE):
-            if self.state != State.FOLLOW or self._follow_direction != 0:
-                self._follow_direction = direction
-                self._follow_ticks = 0
-                self._action_queue.clear()
-                self.state = State.FOLLOW
+        if direction == 0:
+            self._rally_left = RALLY_WAIT
+        else:
+            self._help_dir = direction
+            self._follow_left = FOLLOW_BUDGET
 
     def tick(self, send_fn, pending):
-        self._update_state()
-
-        if self._action_queue:
+        if self._queue:
             if pending < 3:
-                send_fn(self._action_queue.pop(0))
+                send_fn(self._queue.pop(0))
             return
-
-        if self.state == State.SURVIVE:
-            self._survive(send_fn, pending)
-            return
-
-        if self.state not in (State.ELEVATE, State.LEAD, State.FOLLOW):
-            if self._try_fork(send_fn, pending):
-                return
-
-        if self.state == State.EXPLORE:
-            self._explore(send_fn, pending)
-        elif self.state == State.COLLECT:
-            self._collect(send_fn, pending)
-        elif self.state == State.ELEVATE:
-            self._elevate(pending)
-        elif self.state == State.LEAD:
-            self._lead(send_fn, pending)
-        elif self.state == State.FOLLOW:
-            self._follow(send_fn, pending)
-
-    def _update_state(self):
         if self._incanting:
+            self._incant_ticks += 1
             return
-
-        food = self.player.inventory.get("food", 0)
-        if food <= FOOD_CRITICAL:
-            self.state = State.SURVIVE
-            return
-
-        if self.state == State.SURVIVE:
-            if food >= FOOD_SAFE:
-                self.state = State.EXPLORE
-            return
-
-        if self.state in (State.LEAD, State.FOLLOW):
-            return
-
-        missing = self.player.missing_for_elevation()
-
-        if self.state == State.ELEVATE:
-            if missing:
-                self.state = State.COLLECT
-                return
-            req = self.player.elevation_requirements()
-            if req.get("players", 1) > 1 and not self._incanting:
-                self._lead_ticks = 0
-                self._broadcast_ticks = 0
-                self.state = State.LEAD
-            return
-
-        if not missing:
-            if self.player.can_elevate():
-                self.state = State.ELEVATE
-            return
-
-        if self.state == State.EXPLORE and self._look_ready:
-            for resource in missing:
-                if find_resource(self.player.last_look, resource) >= 0:
-                    self.state = State.COLLECT
-                    return
-
-        if self.state == State.COLLECT and self._look_ready:
-            visible = any(
-                find_resource(self.player.last_look, r) >= 0
-                for r in missing
-            )
-            if not visible:
-                self.state = State.EXPLORE
-
-    def _survive(self, send_fn, pending):
-        if self._look_ready:
-            self._look_ready = False
-            idx = find_resource(self.player.last_look, "food")
-            if idx == 0:
-                self._action_queue.extend(["Take food", "Inventory"])
-                return
-            if idx > 0:
-                self._action_queue.extend(navigate_to_tile(idx))
-                self._action_queue.extend(["Take food", "Inventory"])
-                return
-        self._scan_or_wander(send_fn, pending)
-
-    def _explore(self, send_fn, pending):
         if pending > 0:
             return
-        self._steps_since_look += 1
-        if self._steps_since_look >= LOOK_INTERVAL:
-            self._steps_since_look = 0
-            send_fn("Look")
+        if not self._look_ready:
             send_fn("Inventory")
+            send_fn("Look")
             return
-        send_fn(random.choice(["Forward", "Forward", "Forward", "Left", "Right"]))
+        self._look_ready = False
+        self._plan(send_fn)
 
-    def _collect(self, send_fn, pending):
-        if self._look_ready:
-            self._look_ready = False
-            missing = self.player.missing_for_elevation()
-            for resource in missing:
-                idx = find_resource(self.player.last_look, resource)
-                if idx == 0:
-                    self._action_queue.extend([f"Take {resource}", "Inventory"])
-                    return
-                if idx > 0:
-                    self._action_queue.extend(navigate_to_tile(idx))
-                    self._action_queue.extend([f"Take {resource}", "Inventory"])
-                    return
-        self._scan_or_wander(send_fn, pending)
-
-    def _elevate(self, pending):
-        if self._incanting or pending > 0:
+    def _plan(self, send_fn):
+        self._explore_decisions += 1
+        look = self.player.last_look
+        if not look:
+            self._wander()
             return
-        req = self.player.elevation_requirements()
-        for resource, count in req.items():
-            if resource == "players":
-                continue
-            for _ in range(count):
-                self._action_queue.append(f"Set {resource}")
-        self._action_queue.append("Incantation")
-        self._incanting = True
-        self.player.consume_resources(req)
+        food = self.player.inventory.get("food", 0)
+        tile0 = look[0].split()
 
-    def _lead(self, send_fn, pending):
-        self._lead_ticks += 1
-        self._broadcast_ticks += 1
-
-        if self._lead_ticks >= LEAD_TIMEOUT:
-            self._lead_ticks = 0
-            self.state = State.COLLECT
+        food_here = tile0.count("food")
+        if food_here > 0 and food < FOOD_TARGET:
+            want = min(food_here, FOOD_TARGET - food)
+            for _ in range(want):
+                self._queue.append("Take food")
+            self._queue.append("Inventory")
             return
 
-        if self._broadcast_ticks >= BROADCAST_INTERVAL:
-            self._broadcast_ticks = 0
-            send_fn(f"Broadcast ZAPPY:LEAD:{self.player.level}")
+        if food < FOOD_LOW:
+            idx = find_resource(look, "food")
+            if idx > 0:
+                self._goto_and_take(idx, ["food"])
+                return
+            self._wander()
+            return
 
-        if self._look_ready:
-            self._look_ready = False
-            self._lead_look_ticks = 0
-            req = self.player.elevation_requirements()
-            needed = req.get("players", 1)
-            tile0 = self.player.last_look[0] if self.player.last_look else ""
-            players_on_tile = tile0.split().count("player")
-            if players_on_tile >= needed:
-                for resource, count in req.items():
-                    if resource == "players":
-                        continue
-                    for _ in range(count):
-                        self._action_queue.append(f"Set {resource}")
-                self._action_queue.append("Incantation")
-                self._incanting = True
-                self.player.consume_resources(req)
-                self.state = State.ELEVATE
+        if self._try_fork(food):
+            return
+
+        if self._help_dir is not None and self._follow_left > 0:
+            if self._help_dir == 0:
+                self._help_dir = None
+            else:
+                moves = TOWARD_DIRECTION.get(self._help_dir, ["Forward"])
+                self._follow_left -= len(moves)
+                self._queue.extend(moves)
+                self._help_dir = None
                 return
 
-        self._lead_look_ticks += 1
-        if self._lead_look_ticks >= LEAD_LOOK_INTERVAL and pending == 0:
-            self._lead_look_ticks = 0
-            send_fn("Look")
-
-    def _follow(self, send_fn, pending):
-        self._follow_ticks += 1
-        if self._follow_ticks >= FOLLOW_TIMEOUT:
-            self._follow_ticks = 0
-            self._follow_direction = None
-            self.state = State.EXPLORE
+        missing = self.player.missing_for_elevation()
+        if not missing and self.player.can_elevate():
+            self._plan_elevation(send_fn, look, food)
             return
-        if self._follow_direction in (0, None) or pending > 0:
-            return
-        moves = TOWARD_DIRECTION.get(self._follow_direction, ["Forward"])
-        self._action_queue.extend(moves)
-        self._follow_direction = None
 
-    def _try_fork(self, send_fn, pending):
-        self._fork_ticks += 1
-        if (self._fork_ticks >= FORK_INTERVAL
-                and self.player.inventory.get("food", 0) > FORK_FOOD_THRESHOLD
-                and pending == 0):
-            self._fork_ticks = 0
-            send_fn("Fork")
+        if self._rally_left > 0:
+            self._rally_left -= 1
+            self._queue.extend(["Inventory", "Look"])
+            return
+
+        if missing:
+            target = self._nearest_useful_tile(look, missing)
+            if target >= 0:
+                wanted = list(missing.keys())
+                if food < FOOD_TARGET:
+                    wanted.append("food")
+                self._goto_and_take(target, wanted)
+                return
+
+        self._wander()
+
+    def _plan_elevation(self, send_fn, look, food):
+        if food < FOOD_INCANT_MIN:
+            self._wander()
+            return
+        req = self.player.elevation_requirements()
+        need_players = req.get("players", 1)
+        players_here = look[0].split().count("player") if look else 1
+        if need_players <= 1 or players_here >= need_players:
+            for resource, count in req.items():
+                if resource == "players":
+                    continue
+                for _ in range(count):
+                    self._queue.append(f"Set {resource}")
+            self._queue.append("Incantation")
+            self._incanting = True
+            self._incant_ticks = 0
+            self.player.consume_resources(req)
+            return
+        self._beacon_count += 1
+        if self._beacon_count % BEACON_BROADCAST == 0:
+            send_fn(f"Broadcast ZAPPY:{self.player.team}:{self.player.level}")
+        if self._forks < self._max_forks and food > FORK_FOOD_MIN:
+            self._queue.append("Fork")
+            self._forks += 1
+        self._queue.extend(["Inventory", "Look"])
+
+    def _nearest_useful_tile(self, look, missing):
+        for idx, tile in enumerate(look):
+            items = tile.split()
+            if any(items.count(r) > 0 for r in missing):
+                return idx
+        return -1
+
+    def _goto_and_take(self, idx, resources):
+        tile = self.player.last_look[idx].split()
+        food = self.player.inventory.get("food", 0)
+        self._queue.extend(navigate_to_tile(idx))
+        for resource in resources:
+            count = tile.count(resource)
+            if resource == "food":
+                count = min(count, max(0, FOOD_TARGET - food))
+            for _ in range(count):
+                self._queue.append(f"Take {resource}")
+        self._queue.append("Inventory")
+
+    def _wander(self):
+        pattern = ["Forward", "Forward", "Right", "Forward", "Forward", "Left"]
+        for _ in range(EXPLORE_MOVES):
+            self._queue.append(pattern[self._explore_step % len(pattern)])
+            self._explore_step += 1
+
+    def _try_fork(self, food):
+        if (self._forks < self._max_forks
+                and food >= FORK_FOOD_MIN
+                and self._explore_decisions - self._last_fork_decision >= FORK_COOLDOWN):
+            self._last_fork_decision = self._explore_decisions
+            self._forks += 1
+            self._queue.append("Fork")
             return True
         return False
-
-    def _scan_or_wander(self, send_fn, pending):
-        if pending == 0:
-            self._steps_since_look = 0
-            send_fn("Look")
-        elif pending < 2:
-            send_fn(random.choice(["Forward", "Forward", "Left", "Right"]))
