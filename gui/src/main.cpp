@@ -6,15 +6,30 @@
 */
 
 #include <SFML/Graphics.hpp>
-#include <SFML/Network.hpp>
 #include <iostream>
 #include <string>
 #include "Args.hpp"
 #include "GameState.hpp"
 #include "Parser.hpp"
+#include "Network.hpp"
+#include "Layout.hpp"
 #include "Map.hpp"
-#include "Eggs.hpp"
 #include "Player.hpp"
+#include "Eggs.hpp"
+#include "Team.hpp"
+#include "Timer.hpp"
+#include "Frequency.hpp"
+#include "Camera.hpp"
+#include "Legend.hpp"
+#include "Death.hpp"
+#include "TileInfo.hpp"
+#include "MapInfo.hpp"
+#include "Console.hpp"
+#include "CommandValidator.hpp"
+#include "MessagesView.hpp"
+#include "IncantationView.hpp"
+#include "ExpulsionView.hpp"
+#include "SidePanel.hpp"
 
 static void usage(const char *bin)
 {
@@ -40,67 +55,96 @@ std::optional<Args> parseArgs(int argc, char **argv)
     return args;
 }
 
-static sf::TcpSocket *connectToServer(const Args &args)
+
+static void gameLoop(sf::RenderWindow &window, Network &net)
 {
-    auto *socket = new sf::TcpSocket();
-    auto ip = sf::IpAddress::resolve(args.host);
-
-    if (!ip || socket->connect(*ip, args.port) != sf::Socket::Status::Done) {
-        std::cerr << "Erreur: impossible de se connecter a "
-                  << args.host << ":" << args.port << "\n";
-        delete socket;
-        return nullptr;
-    }
-    std::cout << "Connecte au serveur " << args.host << ":" << args.port << "\n";
-    return socket;
-}
-
-static void handshake(sf::TcpSocket &socket)
-{
-    char buf[4096];
-    std::size_t received = 0;
-
-    (void)socket.receive(buf, sizeof(buf) - 1, received);
-    buf[received] = '\0';
-    std::cout << "Serveur: " << buf;
-
-    std::string msg = "GRAPHIC\n";
-    (void)socket.send(msg.c_str(), msg.size());
-}
-
-static void readServer(sf::TcpSocket &socket, Parser &parser, GameState &state)
-{
-    char data[4096];
-    std::size_t recv = 0;
-
-    if (socket.receive(data, sizeof(data) - 1, recv) == sf::Socket::Status::Done)
-        parser.feed(std::string(data, recv), state);
-}
-
-
-
-static void gameLoop(sf::RenderWindow &window, sf::TcpSocket &socket)
-{
-    socket.setBlocking(false);
-
     GameState state;
     Parser parser;
-
     sf::Font font;
-    if (!font.openFromFile("/System/Library/Fonts/Helvetica.ttc"))
-        (void)font.openFromFile("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+    sf::Clock clock;
+    sf::Clock timerClock;
+    Camera camera(window);
+    (void)font.openFromFile(FONT_PATH);
+    Map map;
+    Eggs eggs;
+    PlayerRenderer players(font);
+    Death death;
+    Timer timer(font);
+    Team teams(font);
+    MapInfo mapInfo(font);
+    Frequency frequency(font);
+    Legend legend(font);
+    TileInfo tileInfo(font);
+    Console console;
+    CommandValidator validator;
+    MessagesView messages(font);
+    IncantationView incantation;
+    ExpulsionView expulsion;
+    SidePanel panel(font);
 
     while (window.isOpen()) {
+        float dt = clock.restart().asSeconds();
+
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>())
                 window.close();
+            if (event->is<sf::Event::FocusLost>())
+                camera.onFocusLost();
+            if (const auto *kp = event->getIf<sf::Event::KeyPressed>())
+                camera.onKeyPressed(kp->code);
+            if (const auto *kr = event->getIf<sf::Event::KeyReleased>())
+                camera.onKeyReleased(kr->code);
+            if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
+                if (click->button == sf::Mouse::Button::Left) {
+                    if (camera.isResetButtonClicked(window, click->position)) {
+                        camera.resetView(window);
+                    } else if (panel.handleClick(click->position)) {
+                    } else if (state.width > 0 && state.height > 0) {
+                        const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
+                        const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+                        const float tileW = mapW / state.width;
+                        const float tileH = static_cast<float>(window.getSize().y) / state.height;
+                        const int tx = static_cast<int>(world.x / tileW);
+                        const int ty = static_cast<int>(world.y / tileH);
+                        if (tx >= 0 && tx < state.width && ty >= 0 && ty < state.height)
+                            state.selectedTile = {tx, ty};
+                        else
+                            state.selectedTile = std::nullopt;
+                    }
+                }
+            }
         }
-        readServer(socket, parser, state);
+        camera.handleInput(dt);
+        for (const auto &cmd : console.poll()) {
+            if (validator.isValid(cmd))
+                net.send(cmd);
+            else
+                std::cerr << "[GUI] invalid command: " << cmd << "\n";
+        }
+        net.poll(parser, state);
+
         window.clear(sf::Color(20, 20, 20));
-        drawMap(window, state);
-        drawEggs(window, state);
-        drawPlayers(window, state);
-        drawLevelPlayers(window, state, font);
+
+        camera.applyTo(window);
+        map.draw(window, state);
+        eggs.draw(window, state);
+        eggs.drawHatchings(window, state, dt);
+        expulsion.draw(window, state, dt);
+        incantation.draw(window, state, timerClock.getElapsedTime().asSeconds());
+        players.draw(window, state);
+        death.draw(window, state, dt);
+        players.drawLevels(window, state);
+        players.drawCountBadges(window, state);
+
+        camera.resetTo(window);
+        tileInfo.draw(window, state);
+        panel.draw(window, state, teams, mapInfo, legend);
+        timer.draw(window, timerClock.getElapsedTime().asSeconds());
+        frequency.draw(window, state);
+        messages.draw(window, state);
+        camera.drawControls(window, font);
+        camera.drawResetButton(window, font);
+
         window.display();
     }
 }
@@ -118,16 +162,15 @@ int main(int argc, char **argv)
     if (!args)
         return 84;
 
-    auto *socket = connectToServer(*args);
-    if (!socket)
+    Network net;
+    if (!net.connect(*args))
         return 84;
 
-    handshake(*socket);
+    net.handshake();
 
     sf::RenderWindow window(sf::VideoMode({1280, 720}), "Zappy GUI");
     window.setFramerateLimit(60);
-    gameLoop(window, *socket);
+    gameLoop(window, net);
 
-    delete socket;
     return 0;
 }

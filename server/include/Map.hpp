@@ -15,12 +15,16 @@ class Map {
     public:
         Map(int width, int height);
         void spawnRessources();
+        void respawnResources();
+        int countResource(int Tile::*resource);
         Tile &getTile(int x, int y);
+        int wrap(int val, int max);
+        int getWidth() const { return _width; }
+        int getHeight() const { return _height; }
     
     private:
         int _width;
         int _height;
         std::vector<std::vector<Tile>> _tiles;
-        int wrap(int val, int max);
         void placeResource(int amount, int Tile::*resource);
 };

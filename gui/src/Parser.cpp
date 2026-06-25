@@ -6,6 +6,16 @@
 */
 
 #include "Parser.hpp"
+#include <stdexcept>
+#include <algorithm>
+#include <iostream>
+
+static int parseId(const std::string &sid)
+{
+    if (sid.size() < 2 || sid[0] != '#')
+        throw std::invalid_argument("bad id: " + sid);
+    return std::stoi(sid.substr(1));
+}
 
 void Parser::feed(const std::string &data, GameState &state)
 {
@@ -15,9 +25,18 @@ void Parser::feed(const std::string &data, GameState &state)
     while ((pos = _buffer.find('\n')) != std::string::npos) {
         std::string line = _buffer.substr(0, pos);
         _buffer.erase(0, pos + 1);
-        if (!line.empty())
+
+        if (line.empty())
+            continue;
+
+        try {
             parseLine(line, state);
+        } catch (const std::exception &) {
+        }
     }
+
+    if (_buffer.size() > 65536)
+        _buffer.clear();
 }
 
 void Parser::parseLine(const std::string &line, GameState &state)
@@ -39,40 +58,66 @@ void Parser::parseLine(const std::string &line, GameState &state)
     else if (cmd == "sgt") parseSgt(ss, state);
     else if (cmd == "sst") parseSst(ss, state);
     else if (cmd == "seg") parseSeg(ss, state);
+    else if (cmd == "pgt") parsePgt(ss, state);
+    else if (cmd == "pdr") parsePdr(ss, state);
+    else if (cmd == "pin") parsePin(ss, state);
+    else if (cmd == "pbc") parsePbc(ss, state);
+    else if (cmd == "pic") parsePic(ss, state);
+    else if (cmd == "pie") parsePie(ss, state);
+    else if (cmd == "pex") parsePex(ss, state);
+    else if (cmd == "pfk") parsePfk(ss, state);
+    else if (cmd == "smg") parseSmg(ss, state);
+    else
+        std::cerr << "[Parser] unknown command: " << cmd << "\n";
 }
 
 void Parser::parseMsz(std::istringstream &ss, GameState &state)
 {
-    ss >> state.width >> state.height;
+    int w, h;
+    if (!(ss >> w >> h) || w <= 0 || h <= 0)
+        return;
+    state.width  = w;
+    state.height = h;
     state.map.assign(state.height, std::vector<Tile>(state.width));
 }
 
 void Parser::parseBct(std::istringstream &ss, GameState &state)
 {
     int x, y;
-    ss >> x >> y;
-    ss >> state.map[y][x].food
-       >> state.map[y][x].linemate
-       >> state.map[y][x].deraumere
-       >> state.map[y][x].sibur
-       >> state.map[y][x].mendiane
-       >> state.map[y][x].phiras
-       >> state.map[y][x].thystame;
+    if (!(ss >> x >> y))
+        return;
+    if (y < 0 || y >= static_cast<int>(state.map.size()))
+        return;
+    if (x < 0 || x >= static_cast<int>(state.map[y].size()))
+        return;
+    if (!(ss >> state.map[y][x].food
+             >> state.map[y][x].linemate
+             >> state.map[y][x].deraumere
+             >> state.map[y][x].sibur
+             >> state.map[y][x].mendiane
+             >> state.map[y][x].phiras
+             >> state.map[y][x].thystame))
+        return;
 }
 
 void Parser::parseTna(std::istringstream &ss, GameState &state)
 {
     std::string name;
-    ss >> name;
-    state.teams.push_back(name);
+    if (!(ss >> name))
+        return;
+    if (std::find(state.teams.begin(), state.teams.end(), name) == state.teams.end()) {
+        state.teams.push_back(name);
+        std::sort(state.teams.begin(), state.teams.end());
+    }
 }
 
 void Parser::parsePnw(std::istringstream &ss, GameState &state)
 {
     std::string sid;
     Player p;
-    ss >> sid >> p.x >> p.y >> p.orientation >> p.level >> p.team;
-    p.id = std::stoi(sid.substr(1));
+    if (!(ss >> sid >> p.x >> p.y >> p.orientation >> p.level >> p.team))
+        return;
+    p.id = parseId(sid);
     state.players[p.id] = p;
 }
 
@@ -80,11 +125,12 @@ void Parser::parsePpo(std::istringstream &ss, GameState &state)
 {
     std::string sid;
     int x, y, o;
-    ss >> sid >> x >> y >> o;
-    int id = std::stoi(sid.substr(1));
+    if (!(ss >> sid >> x >> y >> o))
+        return;
+    int id = parseId(sid);
     if (state.players.count(id)) {
-        state.players[id].x = x;
-        state.players[id].y = y;
+        state.players[id].x           = x;
+        state.players[id].y           = y;
         state.players[id].orientation = o;
     }
 }
@@ -93,8 +139,9 @@ void Parser::parsePlv(std::istringstream &ss, GameState &state)
 {
     std::string sid;
     int level;
-    ss >> sid >> level;
-    int id = std::stoi(sid.substr(1));
+    if (!(ss >> sid >> level))
+        return;
+    int id = parseId(sid);
     if (state.players.count(id))
         state.players[id].level = level;
 }
@@ -102,46 +149,192 @@ void Parser::parsePlv(std::istringstream &ss, GameState &state)
 void Parser::parsePdi(std::istringstream &ss, GameState &state)
 {
     std::string sid;
-    ss >> sid;
-    state.players.erase(std::stoi(sid.substr(1)));
+    if (!(ss >> sid))
+        return;
+    int id = parseId(sid);
+    if (state.players.count(id)) {
+        state.dyingPlayers[id] = {state.players[id], 1.0f};
+        state.players.erase(id);
+    }
 }
 
 void Parser::parseEnw(std::istringstream &ss, GameState &state)
 {
     std::string seid, snid;
     Egg e;
-    ss >> seid >> snid >> e.x >> e.y;
-    e.id = std::stoi(seid.substr(1));
-    e.playerId = std::stoi(snid.substr(1));
+    if (!(ss >> seid >> snid >> e.x >> e.y))
+        return;
+    e.id       = parseId(seid);
+    e.playerId = parseId(snid);
     state.eggs[e.id] = e;
 }
 
 void Parser::parseEbo(std::istringstream &ss, GameState &state)
 {
     std::string seid;
-    ss >> seid;
-    state.eggs.erase(std::stoi(seid.substr(1)));
+    if (!(ss >> seid))
+        return;
+    int id = parseId(seid);
+    auto it = state.eggs.find(id);
+    if (it != state.eggs.end()) {
+        state.hatchings.push_back({it->second.x, it->second.y, 1.0f});
+        state.eggs.erase(it);
+    }
 }
 
 void Parser::parseEdi(std::istringstream &ss, GameState &state)
 {
     std::string seid;
-    ss >> seid;
-    state.eggs.erase(std::stoi(seid.substr(1)));
+    if (!(ss >> seid))
+        return;
+    state.eggs.erase(parseId(seid));
 }
 
 void Parser::parseSgt(std::istringstream &ss, GameState &state)
 {
-    ss >> state.timeUnit;
+    if (!(ss >> state.timeUnit))
+        return;
 }
 
 void Parser::parseSst(std::istringstream &ss, GameState &state)
 {
-    ss >> state.timeUnit;
+    if (!(ss >> state.timeUnit))
+        return;
 }
 
 void Parser::parseSeg(std::istringstream &ss, GameState &state)
 {
     (void)ss;
     (void)state;
+}
+
+void Parser::parsePgt(std::istringstream &ss, GameState &state)
+{
+    static int Tile::* const fields[7] = {
+        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
+        &Tile::mendiane, &Tile::phiras, &Tile::thystame
+    };
+    std::string sid;
+    int i;
+
+    if (!(ss >> sid >> i) || i < 0 || i > 6)
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    const Player &p = it->second;
+    if (p.y < 0 || p.y >= static_cast<int>(state.map.size()))
+        return;
+    if (p.x < 0 || p.x >= static_cast<int>(state.map[p.y].size()))
+        return;
+    int &count = state.map[p.y][p.x].*fields[i];
+    if (count > 0)
+        count--;
+}
+
+void Parser::parsePdr(std::istringstream &ss, GameState &state)
+{
+    static int Tile::* const fields[7] = {
+        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
+        &Tile::mendiane, &Tile::phiras, &Tile::thystame
+    };
+    std::string sid;
+    int i;
+
+    if (!(ss >> sid >> i) || i < 0 || i > 6)
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    const Player &p = it->second;
+    if (p.y < 0 || p.y >= static_cast<int>(state.map.size()))
+        return;
+    if (p.x < 0 || p.x >= static_cast<int>(state.map[p.y].size()))
+        return;
+    state.map[p.y][p.x].*fields[i] += 1;
+}
+
+void Parser::parsePin(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    int x, y;
+    std::array<int, 7> inv = {};
+
+    if (!(ss >> sid >> x >> y))
+        return;
+    for (int i = 0; i < 7; i++)
+        if (!(ss >> inv[i]))
+            return;
+    auto it = state.players.find(parseId(sid));
+    if (it == state.players.end())
+        return;
+    it->second.x         = x;
+    it->second.y         = y;
+    it->second.inventory = inv;
+}
+
+void Parser::parsePbc(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    if (!(ss >> sid))
+        return;
+    std::string text;
+    std::getline(ss, text);
+    if (!text.empty() && text.front() == ' ')
+        text.erase(0, 1);
+    state.broadcasts.push_back({parseId(sid), text});
+    if (state.broadcasts.size() > MAX_LOG)
+        state.broadcasts.erase(state.broadcasts.begin());
+}
+
+void Parser::parsePic(std::istringstream &ss, GameState &state)
+{
+    Incantation inc;
+    if (!(ss >> inc.x >> inc.y >> inc.level))
+        return;
+    state.incantations.push_back(inc);
+}
+
+void Parser::parsePie(std::istringstream &ss, GameState &state)
+{
+    int x, y;
+    if (!(ss >> x >> y))
+        return;
+    state.incantations.erase(
+        std::remove_if(state.incantations.begin(), state.incantations.end(),
+            [x, y](const Incantation &inc) { return inc.x == x && inc.y == y; }),
+        state.incantations.end());
+}
+
+void Parser::parsePex(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    if (!(ss >> sid))
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it != state.players.end())
+        state.expulsions.push_back({it->second.x, it->second.y, 0.6f});
+}
+
+void Parser::parsePfk(std::istringstream &ss, GameState &state)
+{
+    std::string sid;
+    if (!(ss >> sid))
+        return;
+    auto it = state.players.find(parseId(sid));
+    if (it != state.players.end())
+        state.hatchings.push_back({it->second.x, it->second.y, 1.0f});
+}
+
+void Parser::parseSmg(std::istringstream &ss, GameState &state)
+{
+    std::string text;
+    std::getline(ss, text);
+    if (!text.empty() && text.front() == ' ')
+        text.erase(0, 1);
+    if (text.empty())
+        return;
+    state.serverMessages.push_back(text);
+    if (state.serverMessages.size() > MAX_LOG)
+        state.serverMessages.erase(state.serverMessages.begin());
 }

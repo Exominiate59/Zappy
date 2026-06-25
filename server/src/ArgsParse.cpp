@@ -5,7 +5,7 @@
 ** ArgsParse.cpp
 */
 
-#include "../include/ArgsParse.hpp"
+#include "ArgsParse.hpp"
 #include <algorithm>
 
 static void printHelp()
@@ -27,7 +27,7 @@ Config parseArgs(int argc, char **argv)
             std::string arg = argv[i];
             if (arg == "-help" || arg == "-h") {
                 printHelp();
-                config.port = 0;
+                config.helpRequested = true;
                 return config;
             } else if (arg == "-p") {
                 if (i + 1 >= argc) throw std::invalid_argument("Expected value for " + arg);
@@ -45,6 +45,7 @@ Config parseArgs(int argc, char **argv)
                 if (val < 0) throw std::invalid_argument("Height cannot be negative");
                 config.height = static_cast<unsigned int>(val);
             } else if (arg == "-n") {
+                config.teamNames.clear();
                 while (i + 1 < argc && argv[i + 1][0] != '-') {
                     std::string tName = argv[++i];
                     if (tName.empty()) throw std::invalid_argument("Team name cannot be empty");
@@ -68,20 +69,17 @@ Config parseArgs(int argc, char **argv)
                 throw std::invalid_argument("Unknown argument: " + arg);
             }
         }
-        if (config.port == 0 && argc > 1) {
-             throw std::invalid_argument("Missing arguments");
-        }
     } catch (const std::exception &e) {
         std::cerr << "Error parsing arguments: " << e.what() << "\n";
         printHelp();
-        config.port = 0; // Signals parse failure
+        config.helpRequested = true;
     }
     return config;
 }
 
 int VerifConfig(const Config &config)
 {
-    if (config.port == 0) // Help called or parse failed
+    if (config.helpRequested)
         return -1;
     if (config.port < 1024) {
         std::cerr << "Error: Port must be at least 1024 (and up to 65535)\n";

@@ -47,6 +47,12 @@ class Player:
     def update_look(self, tiles):
         self.last_look = tiles
 
+    def can_elevate(self):
+        return self.level in ELEVATION_REQUIREMENTS
+
+    def elevation_requirements(self):
+        return ELEVATION_REQUIREMENTS.get(self.level, {})
+
     def missing_for_elevation(self):
         if self.level not in ELEVATION_REQUIREMENTS:
             return {}
@@ -59,8 +65,9 @@ class Player:
                 missing[resource] = needed - have
         return missing
 
-    def elevation_requirements(self):
-        return ELEVATION_REQUIREMENTS.get(self.level, {})
-
-    def is_starving(self):
-        return self.inventory["food"] <= 5
+    def consume_resources(self, req):
+        for resource, count in req.items():
+            if resource == "players":
+                continue
+            if resource in self.inventory:
+                self.inventory[resource] = max(0, self.inventory[resource] - count)
