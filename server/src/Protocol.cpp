@@ -13,7 +13,8 @@
 
 void sendRaw(int fd, const std::string &msg)
 {
-    send(fd, msg.c_str(), msg.size(), 0);
+    if (fd < 0) return;
+    send(fd, msg.c_str(), msg.size(), MSG_NOSIGNAL);
 }
 
 void sendWelcome(int fd)
