@@ -76,6 +76,24 @@ void Server::_removeClient(int fd)
     std::cout << "Client disconnected: fd=" << fd << "\n";
 }
 
+void Server::_spawnInitialEggs()
+{
+    for (const auto &team : _config.teamNames) {
+        for (unsigned int i = 0; i < _config.clientsNb; i++) {
+            Egg egg;
+            egg.id = ++_nextEggId;
+            egg.playerId = -1;
+            egg.x = rand() % _config.width;
+            egg.y = rand() % _config.height;
+            egg.teamName = team;
+            egg.ticksLeft = 0;
+            egg.hatched = true;
+            _eggs.push_back(egg);
+        }
+    }
+    std::cout << "Spawned " << _eggs.size() << " initial eggs\n";
+}
+
 void Server::_playerSpawn(Client &client, const std::string &line)
 {
     Player p;
@@ -214,6 +232,7 @@ void Server::_checkVictory()
 void Server::run()
 {
     _initSocket();
+    _spawnInitialEggs();
 
     while (true) {
         std::vector<struct pollfd> fds;
