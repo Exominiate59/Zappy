@@ -34,7 +34,7 @@ void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) cons
     const float mapW   = getMapWidth(static_cast<float>(window.getSize().x));
     const float tileW  = mapW / state.width;
     const float tileH  = static_cast<float>(window.getSize().y) / state.height;
-    const float radius = std::min(tileW, tileH) / 3.f;
+    const float radius = std::min(tileW, tileH) / 4.f;
 
     for (const auto &[id, player] : state.players) {
         const float cx = player.x * tileW + tileW / 2.f;

@@ -214,8 +214,9 @@ void Parser::parseSst(std::istringstream &ss, GameState &state)
 
 void Parser::parseSeg(std::istringstream &ss, GameState &state)
 {
-    (void)ss;
-    (void)state;
+    std::string team;
+    ss >> team;
+    state.winner = team;
 }
 
 void Parser::parsePgt(std::istringstream &ss, GameState &state)

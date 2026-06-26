@@ -9,6 +9,7 @@
 #include <cstdint>
 #include "Eggs.hpp"
 #include "Layout.hpp"
+#include "Item.hpp"
 
 void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
 {
@@ -19,18 +20,30 @@ void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
     const float tileW  = mapW / state.width;
     const float tileH  = static_cast<float>(window.getSize().y) / state.height;
     const float radius = std::min(tileW, tileH) / 5.f;
+    const float size   = std::min(tileW, tileH) / 2.f;
+    const sf::Texture *tex = getEggTexture();
 
     for (const auto &[id, egg] : state.eggs) {
         const float cx = egg.x * tileW + tileW / 2.f;
         const float cy = egg.y * tileH + tileH / 2.f;
 
-        sf::CircleShape shape(radius, 8);
-        shape.setFillColor(sf::Color(240, 230, 180));
-        shape.setOutlineThickness(1.5f);
-        shape.setOutlineColor(sf::Color(180, 160, 80));
-        shape.setOrigin(sf::Vector2f(radius, radius));
-        shape.setPosition(sf::Vector2f(cx, cy));
-        window.draw(shape);
+        if (tex) {
+            const sf::Vector2u sz = tex->getSize();
+            const float scale = size / std::max(sz.x, sz.y);
+            sf::Sprite sprite(*tex);
+            sprite.setScale(sf::Vector2f(scale, scale));
+            sprite.setOrigin(sf::Vector2f(sz.x / 2.f, sz.y / 2.f));
+            sprite.setPosition(sf::Vector2f(cx, cy));
+            window.draw(sprite);
+        } else {
+            sf::CircleShape shape(radius, 8);
+            shape.setFillColor(sf::Color(240, 230, 180));
+            shape.setOutlineThickness(1.5f);
+            shape.setOutlineColor(sf::Color(180, 160, 80));
+            shape.setOrigin(sf::Vector2f(radius, radius));
+            shape.setPosition(sf::Vector2f(cx, cy));
+            window.draw(shape);
+        }
     }
 }
 

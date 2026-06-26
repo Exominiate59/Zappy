@@ -17,6 +17,8 @@ static constexpr const char *PICKAXE_PATH         = "gui/assets/pickaxe.png";
 static constexpr const char *PICKAXE_VAMPIRE_PATH = "gui/assets/pickaxe_vampire.png";
 static constexpr const char *BOTRK_PATH           = "gui/assets/botrk.png";
 static constexpr const char *INFINITY_SWORD_PATH  = "gui/assets/infinity_sword.png";
+static constexpr const char *VICTORY_PATH         = "gui/assets/victory.png";
+static constexpr const char *EGG_PATH             = "gui/assets/eggs.png";
 
 inline float getSidePanelWidth(float windowWidth)
 {

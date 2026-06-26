@@ -31,6 +31,7 @@
 #include "IncantationView.hpp"
 #include "ExpulsionView.hpp"
 #include "SidePanel.hpp"
+#include "Item.hpp"
 
 static void usage(const char *bin)
 {
@@ -148,6 +149,38 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         messages.draw(window, state);
         camera.drawControls(window, font);
         camera.drawResetButton(window, font);
+
+        if (!state.winner.empty()) {
+            sf::RectangleShape overlay(sf::Vector2f(window.getSize()));
+            overlay.setFillColor(sf::Color(0, 0, 0, 190));
+            window.draw(overlay);
+
+            const float cx = window.getSize().x / 2.f;
+            const float cy = window.getSize().y / 2.f;
+            float bottom = cy;
+
+            const sf::Texture *vic = getVictoryTexture();
+            if (vic) {
+                const sf::Vector2u sz = vic->getSize();
+                const float maxH  = window.getSize().y * 0.45f;
+                const float scale = (sz.y > maxH) ? maxH / sz.y : 1.f;
+
+                sf::Sprite sprite(*vic);
+                sprite.setScale({scale, scale});
+                sprite.setOrigin({sz.x / 2.f, sz.y / 2.f});
+                sprite.setPosition({cx, cy - 40.f});
+                window.draw(sprite);
+                bottom = cy - 40.f + (sz.y * scale) / 2.f;
+            }
+
+            sf::Text sub(font, state.winner + "  wins!", 40);
+            sub.setFillColor(sf::Color(135, 206, 250));
+            sub.setStyle(sf::Text::Bold);
+            const sf::FloatRect sb = sub.getLocalBounds();
+            sub.setOrigin({sb.size.x / 2.f, sb.size.y / 2.f});
+            sub.setPosition({cx, bottom + 40.f});
+            window.draw(sub);
+        }
 
         window.display();
     }

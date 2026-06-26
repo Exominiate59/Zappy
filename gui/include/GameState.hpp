@@ -88,4 +88,5 @@ struct GameState {
     std::vector<Hatching> hatchings;
     std::vector<Expulsion> expulsions;
     std::set<std::string> awaitingPrints;
+    std::string winner = "";
 };
