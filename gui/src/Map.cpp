@@ -9,28 +9,14 @@
 #include <vector>
 #include "Map.hpp"
 #include "Layout.hpp"
-#include "Item.hpp"
 
 static void drawResources(sf::RenderWindow &window, const Tile &tile,
     float tileX, float tileY, float tileW, float tileH)
 {
     const float dotSize = std::min(tileW, tileH) / 4.f;
-    const sf::Color colors[7] = {
-        sf::Color(80,  200, 80),
-        sf::Color(240, 220, 50),
-        sf::Color(240, 140, 40),
-        sf::Color(160, 80,  220),
-        sf::Color(60,  210, 210),
-        sf::Color(240, 100, 160),
-        sf::Color(220, 220, 220),
-    };
     const int quantities[7] = {
         tile.food, tile.linemate, tile.deraumere, tile.sibur,
         tile.mendiane, tile.phiras, tile.thystame
-    };
-    const sf::Texture *textures[7] = {
-        getHealTexture(), getPotionTexture(), getSwordTexture(),
-        getPickaxeTexture(), getPickaxeVampireTexture(), getBotrkTexture(), getInfinitySwordTexture()
     };
 
     int col = 0, row = 0;
@@ -39,16 +25,17 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
             continue;
         const float px = tileX + 3.f + col * (dotSize + 2.f);
         const float py = tileY + 3.f + row * (dotSize + 2.f);
+        const sf::Texture *texture = Map::GETTERS[i]();
 
-        if (textures[i]) {
-            sf::Sprite sprite(*textures[i]);
-            auto size = textures[i]->getSize();
+        if (texture) {
+            sf::Sprite sprite(*texture);
+            auto size = texture->getSize();
             sprite.setScale(sf::Vector2f(dotSize / size.x, dotSize / size.y));
             sprite.setPosition(sf::Vector2f(px, py));
             window.draw(sprite);
         } else {
             sf::RectangleShape dot(sf::Vector2f(dotSize, dotSize));
-            dot.setFillColor(colors[i]);
+            dot.setFillColor(Map::COLORS[i]);
             dot.setPosition(sf::Vector2f(px, py));
             window.draw(dot);
         }
