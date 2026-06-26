@@ -21,18 +21,30 @@ bool Network::connect(const Args &args)
     return true;
 }
 
-void Network::handshake()
+bool Network::handshake()
 {
     char buf[4096];
     std::size_t received = 0;
 
-    (void)_socket.receive(buf, sizeof(buf) - 1, received);
+    if (_socket.receive(buf, sizeof(buf) - 1, received) != sf::Socket::Status::Done
+        || received == 0) {
+        std::cerr << "Erreur: handshake impossible avec le serveur\n";
+        return false;
+    }
     buf[received] = '\0';
+    if (std::string(buf) != "WELCOME\n") {
+        std::cerr << "Erreur: message initial inattendu du serveur: " << buf;
+        return false;
+    }
     std::cout << "Serveur: " << buf;
 
     std::string msg = "GRAPHIC\n";
-    (void)_socket.send(msg.c_str(), msg.size());
+    if (_socket.send(msg.c_str(), msg.size()) != sf::Socket::Status::Done) {
+        std::cerr << "Erreur: impossible d'envoyer GRAPHIC au serveur\n";
+        return false;
+    }
     _socket.setBlocking(false);
+    return true;
 }
 
 void Network::send(const std::string &cmd)

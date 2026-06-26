@@ -203,7 +203,8 @@ int main(int argc, char **argv)
     if (!net.connect(*args))
         return 84;
 
-    net.handshake();
+    if (!net.handshake())
+        return 84;
 
     sf::RenderWindow window(sf::VideoMode({1280, 720}), "Zappy GUI");
     window.setFramerateLimit(60);
