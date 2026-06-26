@@ -30,10 +30,10 @@ Server::~Server()
         close(_serverFd);
 }
 
-Player *Server::_playerById(int id)
+Player *Server::_playerByFd(int fd)
 {
     for (auto &player : _players)
-        if (player.id() == id)
+        if (player.fd() == fd)
             return &player;
     return nullptr;
 }
@@ -46,6 +46,7 @@ void Server::_initSocket()
 
     int opt = 1;
     setsockopt(_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    setsockopt(_serverFd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(opt));
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
@@ -120,7 +121,6 @@ void Server::_playerSpawn(Client &client, const std::string &line)
         player.setPos(rand() % _config.width(), rand() % _config.height());
     }
     _players.push_back(player);
-    client.setPlayerId(player.id());
     std::cout << "  \033[33m\033[1m[#" << player.id() << "]\033[0m spawned"
               << "   team=" << player.teamName() << "   pos=(" << player.x()
               << "," << player.y() << ")\n";
@@ -219,7 +219,7 @@ void Server::_tickCommands()
     for (auto &client : _clients) {
         if (!client.isAi() || client.cmdQueue().empty())
             continue;
-        Player *player = _playerById(client.playerId());
+        Player *player = _playerByFd(client.fd());
         if (player && player->frozen()
             && client.cmdQueue()[0].cmd() != "Incantation")
             continue;

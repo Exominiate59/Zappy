@@ -51,15 +51,12 @@ class Client {
         bool isUnknown() const { return _type == ClientType::UNKNOWN; }
         std::string &buf() { return _buf; }
         std::vector<PendingCmd> &cmdQueue() { return _cmdQueue; }
-        int playerId() const { return _playerId; }
-        void setPlayerId(int id) { _playerId = id; }
 
     private:
         int _fd;
         ClientType _type = ClientType::UNKNOWN;
         std::string _buf;
         std::vector<PendingCmd> _cmdQueue;
-        int _playerId = -1;
 };
 
 class Egg {
@@ -110,7 +107,7 @@ class Server {
         bool _startIncantation(Client &client, Player &player);
         void _checkVictory();
         void _spawnInitialEggs();
-        Player *_playerById(int id);
+        Player *_playerByFd(int fd);
 
         Config _config;
         Map _map;

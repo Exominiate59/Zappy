@@ -227,7 +227,7 @@ void CommandHandler::handleAiCmd(Client &client, const std::string &line)
     Player *player = nullptr;
 
     for (auto &candidate : _players)
-        if (candidate.id() == client.playerId()) {
+        if (candidate.fd() == client.fd()) {
             player = &candidate;
             break;
         }
