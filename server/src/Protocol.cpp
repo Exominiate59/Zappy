@@ -123,30 +123,82 @@ void sendPin(int fd, const Player &p)
 }
 
 void handleGuiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players, Config &config)
+    std::vector<Player> &players, Config &config, Map &map)
 {
     if (line == "sgt") {
         sendRaw(client.fd, "sgt " + std::to_string(config.freq) + "\n");
         return;
     }
-    if (line.substr(0, 4) == "sst ") {
-        config.freq = std::stoi(line.substr(4));
-        sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+    if (line == "msz") {
+        sendRaw(client.fd, "msz " + std::to_string(config.width)
+            + " " + std::to_string(config.height) + "\n");
         return;
     }
-    if (line.substr(0, 4) != "ppo " && line.substr(0, 4) != "plv "
-        && line.substr(0, 4) != "pin ")
+    if (line == "tna") {
+        for (const auto &team : config.teamNames)
+            sendRaw(client.fd, "tna " + team + "\n");
         return;
-    int id = std::stoi(line.substr(5));
-    Player *p = findPlayer(id, players);
-    if (!p)
+    }
+    if (line == "mct") {
+        for (int y = 0; y < (int)config.height; y++) {
+            for (int x = 0; x < (int)config.width; x++) {
+                const Tile &t = map.getTile(x, y);
+                std::ostringstream ss;
+                ss << "bct " << x << " " << y
+                   << " " << t.food << " " << t.linemate << " " << t.deraumere
+                   << " " << t.sibur << " " << t.mendiane << " " << t.phiras
+                   << " " << t.thystame << "\n";
+                sendRaw(client.fd, ss.str());
+            }
+        }
         return;
-    if (line.substr(0, 4) == "ppo ")
-        sendPpo(client.fd, *p);
-    else if (line.substr(0, 4) == "plv ")
-        sendPlv(client.fd, *p);
-    else if (line.substr(0, 4) == "pin ")
-        sendPin(client.fd, *p);
+    }
+    if (line.size() > 4 && line.substr(0, 4) == "sst ") {
+        try {
+            int freq = std::stoi(line.substr(4));
+            if (freq > 0) {
+                config.freq = static_cast<unsigned int>(freq);
+                sendRaw(client.fd, "sst " + std::to_string(config.freq) + "\n");
+            } else {
+                sendRaw(client.fd, "sbp\n");
+            }
+        } catch (...) {
+            sendRaw(client.fd, "sbp\n");
+        }
+        return;
+    }
+    if (line.size() > 4 && line.substr(0, 4) == "bct ") {
+        std::istringstream ss(line.substr(4));
+        int x, y;
+        if (!(ss >> x >> y) || x < 0 || x >= (int)config.width
+            || y < 0 || y >= (int)config.height) {
+            sendRaw(client.fd, "sbp\n");
+            return;
+        }
+        const Tile &t = map.getTile(x, y);
+        std::ostringstream out;
+        out << "bct " << x << " " << y
+            << " " << t.food << " " << t.linemate << " " << t.deraumere
+            << " " << t.sibur << " " << t.mendiane << " " << t.phiras
+            << " " << t.thystame << "\n";
+        sendRaw(client.fd, out.str());
+        return;
+    }
+    if (line.size() >= 4 && (line.substr(0, 4) == "ppo " || line.substr(0, 4) == "plv "
+        || line.substr(0, 4) == "pin ")) {
+        if (line.size() < 6) { sendRaw(client.fd, "sbp\n"); return; }
+        std::string idStr = line.substr(5);
+        if (!idStr.empty() && idStr[0] == '#') idStr = idStr.substr(1);
+        int id;
+        try { id = std::stoi(idStr); } catch (...) { sendRaw(client.fd, "sbp\n"); return; }
+        Player *p = findPlayer(id, players);
+        if (!p) { sendRaw(client.fd, "sbp\n"); return; }
+        if (line.substr(0, 4) == "ppo ") sendPpo(client.fd, *p);
+        else if (line.substr(0, 4) == "plv ") sendPlv(client.fd, *p);
+        else if (line.substr(0, 4) == "pin ") sendPin(client.fd, *p);
+        return;
+    }
+    sendRaw(client.fd, "suc\n");
 }
 
 void SendInventory(int fd, const Player &p)

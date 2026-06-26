@@ -27,7 +27,7 @@ void sendPpo(int fd, const Player &p);
 void sendPlv(int fd, const Player &p);
 void sendPin(int fd, const Player &p);
 void handleGuiCmd(Client &client, const std::string &line,
-    std::vector<Player> &players, Config &config);
+    std::vector<Player> &players, Config &config, Map &map);
 void SendInventory(int fd, const Player &p);
 void SendConnect_nbr(int fd, const Player &p,
     std::vector<Player> &players, const Config &config);
