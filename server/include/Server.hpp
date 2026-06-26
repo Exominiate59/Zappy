@@ -69,4 +69,5 @@ class Server {
         int _nextEggId = 0;
         int _nextId = 0;
         int _respawnCounter = 0;
+        bool _running = true;
 };

@@ -283,6 +283,8 @@ void Server::_checkVictory()
             for (auto &c : _clients)
                 if (c.type == ClientType::GUI)
                     sendRaw(c.fd, "seg " + teamName + "\n");
+            std::cout << "  \033[32m\033[1m[WIN]\033[0m  " << teamName << " wins!\n";
+            _running = false;
             return;
         }
     }
@@ -293,7 +295,7 @@ void Server::run()
     _initSocket();
     _spawnInitialEggs();
 
-    while (true) {
+    while (_running) {
         std::vector<struct pollfd> fds;
         fds.push_back({_serverFd, POLLIN, 0});
         for (auto &client : _clients)
