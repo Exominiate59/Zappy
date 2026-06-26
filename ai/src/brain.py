@@ -77,6 +77,13 @@ class Brain:
         self._look_ready = False
         self._queue.clear()
 
+    def on_eject(self, direction):
+        self._queue.clear()
+        self._help_dir = None
+        self._follow_left = 0
+        self._rally_left = 0
+        self._look_ready = False
+
     def on_broadcast(self, direction, text):
         team, level, tag = _parse_zappy(text)
         if tag is None or team != self.player.team or level != self.player.level:
@@ -171,6 +178,10 @@ class Brain:
         need_players = req.get("players", 1)
         players_here = look[0].split().count("player") if look else 1
         if need_players <= 1 or players_here >= need_players:
+            if need_players <= 1 and players_here > 1:
+                self._queue.append("Eject")
+                self._queue.extend(["Inventory", "Look"])
+                return
             for resource, count in req.items():
                 if resource == "players":
                     continue
