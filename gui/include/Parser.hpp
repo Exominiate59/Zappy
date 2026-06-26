@@ -16,6 +16,8 @@ public:
     void feed(const std::string &data, GameState &state);
 
 private:
+    static constexpr std::size_t MAX_LOG = 50;
+
     std::string _buffer;
 
     void parseLine(const std::string &line, GameState &state);
@@ -29,6 +31,7 @@ private:
     void parsePdi(std::istringstream &ss, GameState &state);
     void parseEnw(std::istringstream &ss, GameState &state);
     void parseEbo(std::istringstream &ss, GameState &state);
+    void parseEht(std::istringstream &ss, GameState &state);
     void parseEdi(std::istringstream &ss, GameState &state);
     void parseSgt(std::istringstream &ss, GameState &state);
     void parseSst(std::istringstream &ss, GameState &state);

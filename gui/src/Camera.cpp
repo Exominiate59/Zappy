@@ -16,21 +16,45 @@ Camera::Camera(sf::RenderWindow &window)
     _uiView = window.getDefaultView();
 }
 
+void Camera::onKeyPressed(sf::Keyboard::Key key)
+{
+    _keys.insert(key);
+}
+
+void Camera::onKeyReleased(sf::Keyboard::Key key)
+{
+    _keys.erase(key);
+}
+
+void Camera::onFocusLost()
+{
+    _keys.clear();
+}
+
 void Camera::handleInput(float dt)
 {
     sf::Vector2f move(0.f, 0.f);
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Z)) move.y -= SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) move.y += SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Q)) move.x -= SPEED * dt;
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) move.x += SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::Z)) move.y -= SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::S)) move.y += SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::Q)) move.x -= SPEED * dt;
+    if (_keys.count(sf::Keyboard::Key::D)) move.x += SPEED * dt;
 
     _view.move(move);
 
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Up))
-        _view.zoom(1.f - ZOOM_SPD * dt);
-    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Down))
-        _view.zoom(1.f + ZOOM_SPD * dt);
+    if (_keys.count(sf::Keyboard::Key::Up))   _view.zoom(1.f - ZOOM_SPD * dt);
+    if (_keys.count(sf::Keyboard::Key::Down))  _view.zoom(1.f + ZOOM_SPD * dt);
+}
+
+void Camera::onResize(sf::RenderWindow &window)
+{
+    const sf::Vector2f size(static_cast<float>(window.getSize().x),
+                            static_cast<float>(window.getSize().y));
+    const sf::Vector2f center = _view.getCenter();
+
+    _uiView = sf::View(sf::FloatRect(sf::Vector2f(0.f, 0.f), size));
+    _view.setSize(size);
+    _view.setCenter(center);
 }
 
 void Camera::applyTo(sf::RenderWindow &window) const
@@ -45,7 +69,10 @@ void Camera::resetTo(sf::RenderWindow &window) const
 
 void Camera::resetView(sf::RenderWindow &window)
 {
-    _view = window.getDefaultView();
+    const sf::Vector2f size(static_cast<float>(window.getSize().x),
+                            static_cast<float>(window.getSize().y));
+
+    _view = sf::View(sf::FloatRect(sf::Vector2f(0.f, 0.f), size));
 }
 
 sf::Vector2f Camera::mapPixelToWorld(sf::RenderWindow &window, sf::Vector2i pixel) const
@@ -57,9 +84,10 @@ sf::FloatRect Camera::getResetButtonRect(sf::RenderWindow &window)
 {
     const float winW = static_cast<float>(window.getSize().x);
     const float winH = static_cast<float>(window.getSize().y);
-    const float x    = winW - SIDE_PANEL_W + 8.f;
+    const float panelW = getSidePanelWidth(winW);
+    const float x    = getPanelX(winW) + 8.f;
     const float y    = winH - BTN_H - 6.f;
-    return sf::FloatRect(sf::Vector2f(x, y), sf::Vector2f(SIDE_PANEL_W - 16.f, BTN_H));
+    return sf::FloatRect(sf::Vector2f(x, y), sf::Vector2f(panelW - 16.f, BTN_H));
 }
 
 bool Camera::isResetButtonClicked(sf::RenderWindow &window, sf::Vector2i pos) const
@@ -101,7 +129,7 @@ void Camera::drawControls(sf::RenderWindow &window, const sf::Font &font) const
     const float padH   = static_cast<float>(lines.size()) * lineH + 12.f;
     const float winW   = static_cast<float>(window.getSize().x);
     const float winH   = static_cast<float>(window.getSize().y);
-    const float startX = winW - SIDE_PANEL_W + 8.f;
+    const float startX = getPanelX(winW) + 8.f;
     const float startY = winH - padH - BTN_H + 8.f;
 
     for (std::size_t i = 0; i < lines.size(); i++) {

@@ -48,7 +48,6 @@ void Server::_initSocket()
     if (listen(_serverFd, 10) < 0)
         throw std::runtime_error("listen() failed");
 
-    std::cout << "Server listening on port " << _config.port << "\n";
 }
 
 void Server::_acceptClient()
@@ -62,18 +61,38 @@ void Server::_acceptClient()
 
     _clients.push_back({clientFd, ClientType::UNKNOWN, "", {}});
     sendWelcome(clientFd);
-    std::cout << "New client: fd=" << clientFd
-              << " ip=" << inet_ntoa(clientAddr.sin_addr) << "\n";
+    std::cout << "  \033[32m\033[1m[+]\033[0m   " << inet_ntoa(clientAddr.sin_addr)
+              << "   fd=" << clientFd << "\n";
 }
 
 void Server::_removeClient(int fd)
 {
+    for (auto &p : _players)
+        if (p.fd == fd)
+            broadcastPdi(p.id, _clients);
     close(fd);
     _players.erase(std::remove_if(_players.begin(), _players.end(),
         [fd](const Player &p) { return p.fd == fd; }), _players.end());
     _clients.erase(std::remove_if(_clients.begin(), _clients.end(),
         [fd](const Client &c) { return c.fd == fd; }), _clients.end());
-    std::cout << "Client disconnected: fd=" << fd << "\n";
+    std::cout << "  \033[31m\033[1m[-]\033[0m   disconnected   fd=" << fd << "\n";
+}
+
+void Server::_spawnInitialEggs()
+{
+    for (const auto &team : _config.teamNames) {
+        for (unsigned int i = 0; i < _config.clientsNb; i++) {
+            Egg egg;
+            egg.id = ++_nextEggId;
+            egg.playerId = -1;
+            egg.x = rand() % _config.width;
+            egg.y = rand() % _config.height;
+            egg.teamName = team;
+            egg.ticksLeft = 0;
+            egg.hatched = true;
+            _eggs.push_back(egg);
+        }
+    }
 }
 
 void Server::_playerSpawn(Client &client, const std::string &line)
@@ -102,9 +121,12 @@ void Server::_playerSpawn(Client &client, const std::string &line)
 
     _players.push_back(p);
     client.playerId = p.id;
-    std::cout << "Player #" << p.id << " spawned at " << p.x << "," << p.y
-        << " team=" << p.teamName << "\n";
+    std::cout << "  \033[33m\033[1m[#" << p.id << "]\033[0m spawned"
+              << "   team=" << p.teamName << "   pos=(" << p.x << "," << p.y << ")\n";
     sendPnw(p, _clients);
+    for (auto &c : _clients)
+        if (c.type == ClientType::GUI)
+            sendPin(c.fd, p);
 }
 
 void Server::_handleData(Client &client)
@@ -136,6 +158,18 @@ void Server::_handleData(Client &client)
             }
             if (client.type == ClientType::AI)
                 _playerSpawn(client, line);
+            else if (client.type == ClientType::GUI) {
+                for (const auto &p : _players) {
+                    sendPnw(p, _clients);
+                    sendPin(client.fd, p);
+                }
+                for (const auto &e : _eggs) {
+                    int pid = (e.playerId > 0) ? e.playerId : 0;
+                    sendRaw(client.fd, "enw #" + std::to_string(e.id) + " #"
+                        + std::to_string(pid) + " "
+                        + std::to_string(e.x) + " " + std::to_string(e.y) + "\n");
+                }
+            }
         }
         else {
             if (line.size() > 1024) {
@@ -202,6 +236,9 @@ void Server::_tick()
         if (p.foodTicks <= 0) {
             p.inventory.food--;
             p.foodTicks = 126;
+            for (auto &c : _clients)
+                if (c.type == ClientType::GUI)
+                    sendPin(c.fd, p);
             if (p.inventory.food <= 0) {
                 sendRaw(p.fd, "dead\n");
                 for (auto &c : _clients)
@@ -228,6 +265,9 @@ void Server::_tick()
     if (_respawnCounter >= 20) {
         _map.respawnResources();
         _respawnCounter = 0;
+        for (int y = 0; y < (int)_config.height; y++)
+            for (int x = 0; x < (int)_config.width; x++)
+                broadcastBct(x, y, _map.getTile(x, y), _clients);
     }
     _checkVictory();
 }
@@ -243,6 +283,8 @@ void Server::_checkVictory()
             for (auto &c : _clients)
                 if (c.type == ClientType::GUI)
                     sendRaw(c.fd, "seg " + teamName + "\n");
+            std::cout << "  \033[32m\033[1m[WIN]\033[0m  " << teamName << " wins!\n";
+            _running = false;
             return;
         }
     }
@@ -251,13 +293,14 @@ void Server::_checkVictory()
 void Server::run()
 {
     _initSocket();
+    _spawnInitialEggs();
 
-    while (true) {
+    while (_running) {
         std::vector<struct pollfd> fds;
         fds.push_back({_serverFd, POLLIN, 0});
         for (auto &client : _clients)
             fds.push_back({client.fd, POLLIN, 0});
-        int timeout_ms = 1000 / _config.freq;
+        int timeout_ms = (_config.freq > 0) ? (1000 / _config.freq) : 100;
         int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
             break;

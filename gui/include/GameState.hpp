@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include <array>
 #include <optional>
 #include <utility>
@@ -46,15 +47,28 @@ struct Incantation {
 };
 
 struct Egg {
-    int id = 0;
-    int playerId = 0;
-    int x = 0;
-    int y = 0;
+    int  id = 0;
+    int  playerId = 0;
+    int  x = 0;
+    int  y = 0;
+    bool ready = false;
 };
 
 struct DyingPlayer {
     Player player;
     float timeLeft = 1.0f;
+};
+
+struct Hatching {
+    int   x = 0;
+    int   y = 0;
+    float timeLeft = 1.0f;
+};
+
+struct Expulsion {
+    int   x = 0;
+    int   y = 0;
+    float timeLeft = 0.6f;
 };
 
 struct GameState {
@@ -72,4 +86,8 @@ struct GameState {
     std::vector<Broadcast> broadcasts;
     std::vector<Incantation> incantations;
     std::vector<std::string> serverMessages;
+    std::vector<Hatching> hatchings;
+    std::vector<Expulsion> expulsions;
+    std::set<std::string> awaitingPrints;
+    std::string winner = "";
 };

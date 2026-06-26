@@ -31,10 +31,10 @@ void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) cons
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float mapW   = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float mapW   = getMapWidth(static_cast<float>(window.getSize().x));
     const float tileW  = mapW / state.width;
     const float tileH  = static_cast<float>(window.getSize().y) / state.height;
-    const float radius = std::min(tileW, tileH) / 3.f;
+    const float radius = std::min(tileW, tileH) / 4.f;
 
     for (const auto &[id, player] : state.players) {
         const float cx = player.x * tileW + tileW / 2.f;
@@ -55,7 +55,40 @@ void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) cons
         circle.setOrigin(sf::Vector2f(radius, radius));
         circle.setPosition(sf::Vector2f(cx, cy));
         window.draw(circle);
+
+        drawDirection(window, cx, cy, radius, player.orientation);
     }
+}
+
+void PlayerRenderer::drawDirection(sf::RenderWindow &window, float cx, float cy,
+    float radius, int orientation) const
+{
+    float dx = 0.f;
+    float dy = 0.f;
+
+    switch (orientation) {
+        case 1: dy = -1.f; break;
+        case 2: dx =  1.f; break;
+        case 3: dy =  1.f; break;
+        case 4: dx = -1.f; break;
+        default: return;
+    }
+
+    const float px = -dy;  
+    const float py =  dx;
+    const float hw   = radius * 0.4f;
+    const float base = radius + 3.f;   
+    const float tip  = radius + 11.f;  
+
+    sf::ConvexShape tri;
+    tri.setPointCount(3);
+    tri.setPoint(0, sf::Vector2f(cx + dx * tip, cy + dy * tip));
+    tri.setPoint(1, sf::Vector2f(cx + dx * base + px * hw, cy + dy * base + py * hw));
+    tri.setPoint(2, sf::Vector2f(cx + dx * base - px * hw, cy + dy * base - py * hw));
+    tri.setFillColor(sf::Color::White);
+    tri.setOutlineColor(sf::Color::Black);
+    tri.setOutlineThickness(1.f);
+    window.draw(tri);
 }
 
 void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &state) const
@@ -63,7 +96,7 @@ void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width;
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
 
@@ -100,7 +133,7 @@ void PlayerRenderer::drawLevels(sf::RenderWindow &window, const GameState &state
     if (state.width == 0 || state.height == 0)
         return;
 
-    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
+    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width;
     const float tileH = static_cast<float>(window.getSize().y) / state.height;
 

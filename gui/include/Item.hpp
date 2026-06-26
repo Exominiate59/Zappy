@@ -16,3 +16,5 @@ const sf::Texture *getPickaxeTexture();
 const sf::Texture *getPickaxeVampireTexture();
 const sf::Texture *getBotrkTexture();
 const sf::Texture *getInfinitySwordTexture();
+const sf::Texture *getVictoryTexture();
+const sf::Texture *getEggTexture();

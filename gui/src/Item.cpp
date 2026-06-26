@@ -106,3 +106,31 @@ const sf::Texture *getInfinitySwordTexture()
     }
     return tex.has_value() ? &tex.value() : nullptr;
 }
+
+const sf::Texture *getVictoryTexture()
+{
+    static std::optional<sf::Texture> tex;
+    static bool loaded = false;
+
+    if (!loaded) {
+        loaded = true;
+        sf::Texture t;
+        if (t.loadFromFile(VICTORY_PATH))
+            tex = std::move(t);
+    }
+    return tex.has_value() ? &tex.value() : nullptr;
+}
+
+const sf::Texture *getEggTexture()
+{
+    static std::optional<sf::Texture> tex;
+    static bool loaded = false;
+
+    if (!loaded) {
+        loaded = true;
+        sf::Texture t;
+        if (t.loadFromFile(EGG_PATH))
+            tex = std::move(t);
+    }
+    return tex.has_value() ? &tex.value() : nullptr;
+}

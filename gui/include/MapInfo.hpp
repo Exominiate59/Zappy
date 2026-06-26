@@ -14,7 +14,8 @@ class MapInfo {
 public:
     explicit MapInfo(const sf::Font &font);
 
-    void draw(sf::RenderWindow &window, const GameState &state) const;
+    float drawContent(sf::RenderWindow &window, const GameState &state,
+        float x, float y, float width) const;
 
 private:
     const sf::Font &_font;

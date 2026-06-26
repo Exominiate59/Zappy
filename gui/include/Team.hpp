@@ -11,19 +11,24 @@
 #include <string>
 #include <vector>
 #include "GameState.hpp"
+#include "InventoryView.hpp"
 
 class Team {
 public:
     explicit Team(const sf::Font &font);
 
-    void draw(sf::RenderWindow &window, const GameState &state) const;
+    float drawContent(sf::RenderWindow &window, const GameState &state,
+        float x, float y, float width) const;
 
 private:
     int  getMaxLevel(const GameState &state, const std::string &teamName) const;
     void drawPlayers(sf::RenderWindow &window, const GameState &state,
         const std::string &teamName, sf::Color color,
-        float panelX, float &y) const;
+        float x, float &y) const;
+    std::array<int, 7> teamInventory(const GameState &state,
+        const std::string &teamName) const;
 
     const sf::Font &_font;
     std::vector<sf::Color> _colors;
+    InventoryView _inventory;
 };

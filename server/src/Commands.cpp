@@ -192,11 +192,9 @@ void cmdBroadcast(Player &sender, const std::string &msg,
         if (dx < -map.getWidth() / 2.0) dx += map.getWidth();
         if (dy > map.getHeight() / 2.0) dy -= map.getHeight();
         if (dy < -map.getHeight() / 2.0) dy += map.getHeight();
-        double angle = atan2(-dy, dx);
-        int shift = (p.orientation - 1) * 2;
-        int dir = (int)round(angle / (M_PI / 4.0));
-        dir = (dir - shift + 8) % 8;
-        if (dir == 0) dir = 8;
+        double angle = atan2(dx, dy);
+        int sector = ((int)round(angle / (M_PI / 4.0)) % 8 + 8) % 8;
+        int dir = (sector + (p.orientation - 1) * 2) % 8 + 1;
         sendRaw(p.fd, "message " + std::to_string(dir) + ", " + msg + "\n");
     }
     for (auto &c : clients)
@@ -223,6 +221,9 @@ std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
             p.x = map.wrap(p.x + dx, map.getWidth());
             p.y = map.wrap(p.y + dy, map.getHeight());
             sendRaw(p.fd, "eject: " + std::to_string(K) + "\n");
+            for (auto &c : clients)
+                if (c.type == ClientType::GUI)
+                    sendPpo(c.fd, p);
             ejected = true;
         }
     }
@@ -340,10 +341,16 @@ void endIncantation(Player &player, std::vector<int> &participants,
         t.phiras -= req.phiras;
         t.thystame -= req.thystame;
 
+        broadcastBct(player.x, player.y, t, clients);
+
         for (auto &p : players)
             for (int id : participants)
-                if (p.id == id)
+                if (p.id == id) {
                     p.level++;
+                    for (auto &c : clients)
+                        if (c.type == ClientType::GUI)
+                            sendPlv(c.fd, p);
+                }
     } else {
         sendRaw(player.fd, "ko\n");
     }

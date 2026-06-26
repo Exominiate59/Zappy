@@ -13,7 +13,8 @@
 
 void sendRaw(int fd, const std::string &msg)
 {
-    send(fd, msg.c_str(), msg.size(), 0);
+    if (fd < 0) return;
+    send(fd, msg.c_str(), msg.size(), MSG_NOSIGNAL);
 }
 
 void sendWelcome(int fd)
@@ -35,6 +36,35 @@ static std::string formatBct(int x, int y, Map &map)
        << " " << t.thystame
        << "\n";
     return ss.str();
+}
+
+void sendBct(int fd, int x, int y, const Tile &t)
+{
+    std::ostringstream ss;
+    ss << "bct " << x << " " << y
+       << " " << t.food
+       << " " << t.linemate
+       << " " << t.deraumere
+       << " " << t.sibur
+       << " " << t.mendiane
+       << " " << t.phiras
+       << " " << t.thystame
+       << "\n";
+    sendRaw(fd, ss.str());
+}
+
+void broadcastBct(int x, int y, const Tile &t, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendBct(c.fd, x, y, t);
+}
+
+void broadcastPdi(int playerId, std::vector<Client> &clients)
+{
+    for (auto &c : clients)
+        if (c.type == ClientType::GUI)
+            sendRaw(c.fd, "pdi #" + std::to_string(playerId) + "\n");
 }
 
 void sendGui(Client &client, const Config &config, Map &map)
@@ -64,19 +94,19 @@ bool handleHandshake(Client &client, const std::string &line,
 {
     if (line == "GRAPHIC") {
         client.type = ClientType::GUI;
-        std::cout << "fd=" << client.fd << " identified as GUI\n";
+        std::cout << "  \033[36m\033[1m[GUI]\033[0m connected   fd=" << client.fd << "\n";
         sendGui(client, config, map);
         return true;
     }
     for (const auto &team : config.teamNames) {
         if (line == team) {
             client.type = ClientType::AI;
-            std::cout << "fd=" << client.fd << " identified as AI (team=" << team << ")\n";
+            std::cout << "  \033[33m\033[1m[AI]\033[0m  team=" << team << "   fd=" << client.fd << "\n";
             sendAiHandshake(client.fd, config);
             return true;
         }
     }
-    std::cout << "fd=" << client.fd << " unknown handshake: " << line << "\n";
+    std::cout << "  \033[31m\033[1m[?]\033[0m   unknown: " << line << "   fd=" << client.fd << "\n";
     sendRaw(client.fd, "ko\n");
     return false;
 }
@@ -230,6 +260,17 @@ void SendConnect_nbr(int fd, const Player &p,
     sendRaw(fd, std::to_string(remaining) + "\n");
 }
 
+static int resourceIndex(const std::string &obj)
+{
+    static const char *names[] = {
+        "food", "linemate", "deraumere", "sibur", "mendiane", "phiras", "thystame"
+    };
+    for (int i = 0; i < 7; i++)
+        if (obj == names[i])
+            return i;
+    return -1;
+}
+
 void handleAiCmd(Client &client, const std::string &line,
     std::vector<Player> &players, const Config &config, Map &map,
     std::vector<Client> &clients, std::vector<Egg> &eggs, int &nextEggId)
@@ -270,8 +311,9 @@ void handleAiCmd(Client &client, const std::string &line,
             std::string bct = formatBct(p->x, p->y, map);
             for (auto &c : clients)
                 if (c.type == ClientType::GUI) {
-                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + obj + "\n");
+                    sendRaw(c.fd, "pgt #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
                     sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
                 }
         }
     } else if (line.substr(0, 4) == "Set ") {
@@ -282,8 +324,9 @@ void handleAiCmd(Client &client, const std::string &line,
             std::string bct = formatBct(p->x, p->y, map);
             for (auto &c : clients)
                 if (c.type == ClientType::GUI) {
-                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + obj + "\n");
+                    sendRaw(c.fd, "pdr #" + std::to_string(p->id) + " " + std::to_string(resourceIndex(obj)) + "\n");
                     sendRaw(c.fd, bct);
+                    sendPin(c.fd, *p);
                 }
         }
     } else if (line == "Look") {
@@ -296,6 +339,6 @@ void handleAiCmd(Client &client, const std::string &line,
     } else if (line == "Fork") {
         sendRaw(client.fd, cmdFork(*p, eggs, nextEggId, clients));
     } else {
-        std::cout << "fd=" << client.fd << " cmd: " << line << "\n";
+        std::cout << "  \033[35m\033[1m[CMD]\033[0m unknown: " << line << "   fd=" << client.fd << "\n";
     }
 }
