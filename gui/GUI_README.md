@@ -1,6 +1,6 @@
 # Zappy | Client graphique (GUI)
 
-| Client graphique qui observe en temps réel le monde du serveur Zappy.
+Client graphique qui observe en temps réel le monde du serveur Zappy.
 Écrit en **C++17 / SFML**, il se connecte au serveur en **TCP** et s'authentifie
 avec la commande `GRAPHIC`.
 
@@ -25,19 +25,17 @@ make
 | Réinitialiser la caméra | bouton « Reset camera » |
 | Sélectionner une case (popup d'info) | clic gauche sur la map |
 | Replier / déplier un panneau | clic sur l'en-tête `[-]` / `[+]` |
-| Envoyer une commande au serveur | la taper dans le **terminal** |
+| Envoyer une commande au serveur | la taper dans le **terminal** ayant lancé le GUI |
 
 ## Commandes envoyables au serveur
 
-Tapées dans le terminal, validées avant envoi (`CommandValidator`) :
+Tapées dans le terminal, validées avant envoi (`CommandValidator`) puis transmises
+au serveur par le `ConsoleCommandHandler` :
 
 | Commande | Effet |
 |----------|-------|
 | `sst T` | change la fréquence du jeu (`T` entre 2 et 10000) |
 | `sgt` | demande la fréquence actuelle |
-| `msz` / `mct` | taille / contenu de la map |
-| `tna` | liste des équipes |
-| `bct X Y` | contenu d'une case |
 | `ppo #n` / `plv #n` / `pin #n` | position / niveau / inventaire d'un joueur |
 
 Une commande inconnue ou mal formée n'est **pas** envoyée (message d'erreur affiché).
@@ -51,15 +49,14 @@ Serveur ──TCP──> Network ──> Parser ──> GameState ──> Views 
                                                          
 ```
 
-- **Network** — connexion, handshake, envoi/réception (possède le socket).
+- **Network** — connexion TCP, handshake `GRAPHIC`, envoi/réception (possède le socket).
 - **Parser** — interprète les messages du protocole et remplit le `GameState`.
 - **GameState** — état du monde (map, joueurs, œufs, inventaires, effets…).
-- **Console** / **CommandValidator** — lecture non bloquante du terminal + validation.
+- **Console** / **CommandValidator** / **ConsoleCommandHandler** — lecture non bloquante du terminal, validation et envoi de requêtes ciblées au serveur.
 - **Camera** — déplacement, zoom, redimensionnement de la fenêtre.
 - **Views** — une classe par élément à dessiner.
 
-
-### Vues 
+### Vues
 
 | Classe | Rôle |
 |--------|------|
@@ -76,11 +73,11 @@ Serveur ──TCP──> Network ──> Parser ──> GameState ──> Views 
 | `MessagesView` | broadcasts des joueurs + messages serveur |
 | `IncantationView` | cercle d'incantation animé |
 | `ExpulsionView` | onde de choc d'expulsion |
-| `Death` | animation de mort d'un joueur  (croix)|
+| `Death` | animation de mort d'un joueur (croix rouge) |
 
 ## Protocole géré (serveur → GUI)
 
-Toutes les commandes du protocole sont parsées :
+Commandes actuellement parsées :
 
 ```
 msz  bct  tna  pnw  ppo  plv  pin  pex  pbc  pic  pie  pfk
@@ -91,9 +88,8 @@ pdr  pgt  pdi  enw  ebo  edi  sgt  sst  seg  smg
 
 - Carte 2D avec ressources affichées par case, mises à jour en direct (`pgt`/`pdr`).
 - Joueurs : orientation, niveau, couleur d'équipe, badge si plusieurs sur une case.
-- Inventaire d'équipe et inventaire d'un joueur (au clic).
+- Inventaire d'équipe et inventaire individuel d'un joueur.
 - Panneau latéral repliable (Teams / Map / Resources).
 - Zone de messages (broadcasts + messages serveur).
 - Animations : incantation, expulsion, ponte / éclosion d'œuf, mort.
 - Changement de la vitesse du jeu en direct (`sst`).
-
