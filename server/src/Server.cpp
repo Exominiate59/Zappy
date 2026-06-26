@@ -168,6 +168,8 @@ void Server::_handleData(Client &client)
                     sendRaw(client.fd, "enw #" + std::to_string(e.id) + " #"
                         + std::to_string(pid) + " "
                         + std::to_string(e.x) + " " + std::to_string(e.y) + "\n");
+                    if (e.hatched)
+                        sendRaw(client.fd, "eht #" + std::to_string(e.id) + "\n");
                 }
             }
         }
