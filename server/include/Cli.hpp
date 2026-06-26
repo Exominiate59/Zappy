@@ -10,6 +10,7 @@
 #include <iostream>
 #include <iomanip>
 #include <string>
+#include <vector>
 #include "Config.hpp"
 
 class Cli {
@@ -21,12 +22,6 @@ class Cli {
             const char *G = "\033[32m";
             const char *C = "\033[36m";
             const char *Y = "\033[33m";
-
-            std::string teams;
-            for (size_t i = 0; i < config.teamNames().size(); i++) {
-                if (i) teams += ", ";
-                teams += config.teamNames()[i];
-            }
 
             std::cout << "\n"
                 << C << B << "  ╔══════════════════════════════════════════╗\n"
@@ -41,11 +36,35 @@ class Cli {
                           << "  " << Y << std::left << std::setw(24) << val << R << " "
                           << C << B << "║" << R << "\n";
             };
+            auto rowCont = [&](const std::string &val) {
+                std::cout << C << B << "  ║" << R
+                          << "  " << std::setw(12) << ""
+                          << C << B << "│" << R
+                          << "  " << Y << std::left << std::setw(24) << val << R << " "
+                          << C << B << "║" << R << "\n";
+            };
+
+            std::vector<std::string> teamLines;
+            {
+                std::string cur;
+                for (size_t i = 0; i < config.teamNames().size(); i++) {
+                    std::string part = (i ? ", " : "") + config.teamNames()[i];
+                    if (!cur.empty() && cur.size() + part.size() > 24) {
+                        teamLines.push_back(cur);
+                        cur = config.teamNames()[i];
+                    } else {
+                        cur += part;
+                    }
+                }
+                if (!cur.empty()) teamLines.push_back(cur);
+            }
 
             row("Port",      std::to_string(config.port()));
             row("Map",       std::to_string(config.width()) + " x "
                 + std::to_string(config.height()));
-            row("Teams",     teams);
+            row("Teams",     teamLines.empty() ? "" : teamLines[0]);
+            for (size_t i = 1; i < teamLines.size(); i++)
+                rowCont(teamLines[i]);
             row("Clients",   std::to_string(config.clientsNb()) + " / team");
             row("Frequency", std::to_string(config.freq()) + " Hz");
             row("Eggs",      std::to_string(config.clientsNb()
