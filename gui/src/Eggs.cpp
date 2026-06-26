@@ -23,9 +23,19 @@ void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
     const float size   = std::min(tileW, tileH) / 2.f;
     const sf::Texture *tex = getEggTexture();
 
+    const float haloR = std::min(tileW, tileH) / 3.f;
+
     for (const auto &[id, egg] : state.eggs) {
         const float cx = egg.x * tileW + tileW / 2.f;
         const float cy = egg.y * tileH + tileH / 2.f;
+
+        if (egg.ready) {
+            sf::CircleShape halo(haloR);
+            halo.setOrigin(sf::Vector2f(haloR, haloR));
+            halo.setPosition(sf::Vector2f(cx, cy));
+            halo.setFillColor(sf::Color(120, 240, 160, 90));
+            window.draw(halo);
+        }
 
         if (tex) {
             const sf::Vector2u sz = tex->getSize();

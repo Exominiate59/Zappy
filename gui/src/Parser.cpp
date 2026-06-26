@@ -54,6 +54,7 @@ void Parser::parseLine(const std::string &line, GameState &state)
     else if (cmd == "pdi") parsePdi(ss, state);
     else if (cmd == "enw") parseEnw(ss, state);
     else if (cmd == "ebo") parseEbo(ss, state);
+    else if (cmd == "eht") parseEht(ss, state);
     else if (cmd == "edi") parseEdi(ss, state);
     else if (cmd == "sgt") parseSgt(ss, state);
     else if (cmd == "sst") parseSst(ss, state);
@@ -188,6 +189,16 @@ void Parser::parseEbo(std::istringstream &ss, GameState &state)
         state.hatchings.push_back({it->second.x, it->second.y, 1.0f});
         state.eggs.erase(it);
     }
+}
+
+void Parser::parseEht(std::istringstream &ss, GameState &state)
+{
+    std::string seid;
+    if (!(ss >> seid))
+        return;
+    auto it = state.eggs.find(parseId(seid));
+    if (it != state.eggs.end())
+        it->second.ready = true;
 }
 
 void Parser::parseEdi(std::istringstream &ss, GameState &state)

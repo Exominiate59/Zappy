@@ -47,10 +47,11 @@ struct Incantation {
 };
 
 struct Egg {
-    int id = 0;
-    int playerId = 0;
-    int x = 0;
-    int y = 0;
+    int  id = 0;
+    int  playerId = 0;
+    int  x = 0;
+    int  y = 0;
+    bool ready = false;
 };
 
 struct DyingPlayer {
