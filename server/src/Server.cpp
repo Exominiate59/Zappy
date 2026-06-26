@@ -18,7 +18,7 @@
 Server::Server(const Config &config)
     : _config(config), _map(config.width(), config.height()),
       _protocol(_clients, _players, _config, _map),
-      _commands(_players, _map, _clients, _eggs, _nextEggId, _config, _protocol)
+      _commands(_players, _map, _clients, _eggs, _nextEggId, _protocol)
 {
 }
 

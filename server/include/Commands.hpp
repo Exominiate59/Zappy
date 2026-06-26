@@ -41,7 +41,7 @@ class CommandHandler {
     public:
         CommandHandler(std::vector<Player> &players, Map &map,
             std::vector<Client> &clients, std::vector<Egg> &eggs,
-            int &nextEggId, Config &config, Protocol &protocol);
+            int &nextEggId, Protocol &protocol);
 
         static int ticksFor(const std::string &cmd);
         static const IncantationReq &requirement(int level);
@@ -69,6 +69,5 @@ class CommandHandler {
         std::vector<Client> &_clients;
         std::vector<Egg> &_eggs;
         int &_nextEggId;
-        Config &_config;
         Protocol &_protocol;
 };

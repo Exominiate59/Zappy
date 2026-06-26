@@ -13,9 +13,9 @@
 
 CommandHandler::CommandHandler(std::vector<Player> &players, Map &map,
     std::vector<Client> &clients, std::vector<Egg> &eggs,
-    int &nextEggId, Config &config, Protocol &protocol)
+    int &nextEggId, Protocol &protocol)
     : _players(players), _map(map), _clients(clients), _eggs(eggs),
-      _nextEggId(nextEggId), _config(config), _protocol(protocol)
+      _nextEggId(nextEggId), _protocol(protocol)
 {
 }
 
