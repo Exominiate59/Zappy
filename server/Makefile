@@ -15,7 +15,8 @@ SRC		= src/main.cpp \
 		src/Server.cpp \
 		src/Map.cpp \
 		src/Protocol.cpp \
-		src/Commands.cpp
+		src/Commands.cpp \
+		src/Resource.cpp
 
 OBJ		= $(SRC:.cpp=.o)
 
