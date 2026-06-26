@@ -143,7 +143,7 @@ void Server::_handleData(Client &client)
                 return;
             }
             if (client.type == ClientType::GUI)
-                handleGuiCmd(client, line, _players, _config);
+                handleGuiCmd(client, line, _players, _config, _map);
             else if (client.cmdQueue.size() < 10) {
                 int ticks = getCmdTicks(line);
                 client.cmdQueue.push_back({line, ticks, {}});
