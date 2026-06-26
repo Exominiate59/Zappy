@@ -79,6 +79,7 @@ class Client:
             self._alive = False
             return
         if msg.type == MessageType.EJECT:
+            self.brain.on_eject(msg.data["direction"])
             return
         if msg.type == MessageType.BROADCAST:
             self.brain.on_broadcast(msg.data["direction"], msg.data["text"])
