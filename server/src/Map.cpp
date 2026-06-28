@@ -5,6 +5,7 @@
 ** Map.cpp
 */
 
+#include <cmath>
 #include "Map.hpp"
 
 Map::Map(int width, int height) : _width(width), _height(height)
@@ -24,8 +25,11 @@ void Map::placeResource(int amount, Resource resource)
 
 void Map::spawnResources()
 {
-    for (Resource resource : Resources::all())
-        placeResource(_width * _height * Resources::density(resource), resource);
+    int area = _width * _height;
+    for (Resource resource : Resources::all()) {
+        int amount = std::max(1, (int)std::round(area * Resources::density(resource)));
+        placeResource(amount, resource);
+    }
 }
 
 int Map::countResource(Resource resource) const
@@ -42,7 +46,8 @@ void Map::respawnResources()
     int area = _width * _height;
 
     for (Resource resource : Resources::all()) {
-        int diff = area * Resources::density(resource) - countResource(resource);
+        int target = std::max(1, (int)std::round(area * Resources::density(resource)));
+        int diff = target - countResource(resource);
         if (diff > 0)
             placeResource(diff, resource);
     }
