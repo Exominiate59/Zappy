@@ -9,12 +9,18 @@
 
 #include <SFML/Graphics.hpp>
 
-const sf::Texture *getHealTexture();
-const sf::Texture *getPotionTexture();
-const sf::Texture *getSwordTexture();
-const sf::Texture *getPickaxeTexture();
-const sf::Texture *getPickaxeVampireTexture();
-const sf::Texture *getBotrkTexture();
-const sf::Texture *getInfinitySwordTexture();
-const sf::Texture *getVictoryTexture();
-const sf::Texture *getEggTexture();
+class ItemTextures {
+    public:
+        static const sf::Texture *heal();
+        static const sf::Texture *potion();
+        static const sf::Texture *sword();
+        static const sf::Texture *pickaxe();
+        static const sf::Texture *pickaxeVampire();
+        static const sf::Texture *botrk();
+        static const sf::Texture *infinitySword();
+        static const sf::Texture *victory();
+        static const sf::Texture *egg();
+
+    private:
+        static const sf::Texture *_cached(const char *path);
+};

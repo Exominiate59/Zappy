@@ -33,30 +33,54 @@
 #include "SidePanel.hpp"
 #include "Item.hpp"
 
-static void usage(const char *bin)
+static void handleTileClick(GameState &state, Camera &camera,
+    sf::RenderWindow &window, sf::Vector2i pixel)
 {
-    std::cout << "USAGE: " << bin << " -p port -h machine\n"
-              << "\tport\t\tport number of the server\n"
-              << "\tmachine\t\thostname of the server\n";
+    const sf::Vector2f world = camera.mapPixelToWorld(window, pixel);
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
+    const int tx = static_cast<int>(world.x / tileW);
+    const int ty = static_cast<int>(world.y / tileH);
+
+    if (tx >= 0 && tx < state.width() && ty >= 0 && ty < state.height())
+        state.selectedTile() = {tx, ty};
+    else
+        state.selectedTile() = std::nullopt;
 }
 
-std::optional<Args> parseArgs(int argc, char **argv)
+static void drawVictory(sf::RenderWindow &window, const GameState &state,
+    const sf::Font &font)
 {
-    Args args;
+    sf::RectangleShape overlay(sf::Vector2f(window.getSize()));
+    overlay.setFillColor(sf::Color(0, 0, 0, 190));
+    window.draw(overlay);
 
-    for (int i = 1; i < argc; i++) {
-        if (std::string(argv[i]) == "-p" && i + 1 < argc)
-            args.port = static_cast<unsigned short>(std::stoi(argv[++i]));
-        else if (std::string(argv[i]) == "-h" && i + 1 < argc)
-            args.host = argv[++i];
+    const float cx = window.getSize().x / 2.f;
+    const float cy = window.getSize().y / 2.f;
+    float bottom = cy;
+    const sf::Texture *vic = ItemTextures::victory();
+
+    if (vic) {
+        const sf::Vector2u sz = vic->getSize();
+        const float maxH = window.getSize().y * 0.45f;
+        const float scale = (sz.y > maxH) ? maxH / sz.y : 1.f;
+        sf::Sprite sprite(*vic);
+        sprite.setScale({scale, scale});
+        sprite.setOrigin({sz.x / 2.f, sz.y / 2.f});
+        sprite.setPosition({cx, cy - 40.f});
+        window.draw(sprite);
+        bottom = cy - 40.f + (sz.y * scale) / 2.f;
     }
-    if (args.port == 0) {
-        usage(argv[0]);
-        return std::nullopt;
-    }
-    return args;
+
+    sf::Text sub(font, state.winner() + "  wins!", 40);
+    sub.setFillColor(sf::Color(135, 206, 250));
+    sub.setStyle(sf::Text::Bold);
+    const sf::FloatRect sb = sub.getLocalBounds();
+    sub.setOrigin({sb.size.x / 2.f, sb.size.y / 2.f});
+    sub.setPosition({cx, bottom + 40.f});
+    window.draw(sub);
 }
-
 
 static void gameLoop(sf::RenderWindow &window, Network &net)
 {
@@ -101,21 +125,11 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
                 camera.onKeyReleased(kr->code);
             if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>()) {
                 if (click->button == sf::Mouse::Button::Left) {
-                    if (camera.isResetButtonClicked(window, click->position)) {
+                    if (camera.isResetButtonClicked(window, click->position))
                         camera.resetView(window);
-                    } else if (panel.handleClick(click->position)) {
-                    } else if (state.width > 0 && state.height > 0) {
-                        const sf::Vector2f world = camera.mapPixelToWorld(window, click->position);
-                        const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-                        const float tileW = mapW / state.width;
-                        const float tileH = static_cast<float>(window.getSize().y) / state.height;
-                        const int tx = static_cast<int>(world.x / tileW);
-                        const int ty = static_cast<int>(world.y / tileH);
-                        if (tx >= 0 && tx < state.width && ty >= 0 && ty < state.height)
-                            state.selectedTile = {tx, ty};
-                        else
-                            state.selectedTile = std::nullopt;
-                    }
+                    else if (panel.handleClick(click->position)) {
+                    } else if (state.width() > 0 && state.height() > 0)
+                        handleTileClick(state, camera, window, click->position);
                 }
             }
         }
@@ -150,37 +164,8 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
         camera.drawControls(window, font);
         camera.drawResetButton(window, font);
 
-        if (!state.winner.empty()) {
-            sf::RectangleShape overlay(sf::Vector2f(window.getSize()));
-            overlay.setFillColor(sf::Color(0, 0, 0, 190));
-            window.draw(overlay);
-
-            const float cx = window.getSize().x / 2.f;
-            const float cy = window.getSize().y / 2.f;
-            float bottom = cy;
-
-            const sf::Texture *vic = getVictoryTexture();
-            if (vic) {
-                const sf::Vector2u sz = vic->getSize();
-                const float maxH  = window.getSize().y * 0.45f;
-                const float scale = (sz.y > maxH) ? maxH / sz.y : 1.f;
-
-                sf::Sprite sprite(*vic);
-                sprite.setScale({scale, scale});
-                sprite.setOrigin({sz.x / 2.f, sz.y / 2.f});
-                sprite.setPosition({cx, cy - 40.f});
-                window.draw(sprite);
-                bottom = cy - 40.f + (sz.y * scale) / 2.f;
-            }
-
-            sf::Text sub(font, state.winner + "  wins!", 40);
-            sub.setFillColor(sf::Color(135, 206, 250));
-            sub.setStyle(sf::Text::Bold);
-            const sf::FloatRect sb = sub.getLocalBounds();
-            sub.setOrigin({sb.size.x / 2.f, sb.size.y / 2.f});
-            sub.setPosition({cx, bottom + 40.f});
-            window.draw(sub);
-        }
+        if (!state.winner().empty())
+            drawVictory(window, state, font);
 
         window.display();
     }
@@ -190,19 +175,18 @@ int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "-help") {
-            usage(argv[0]);
+            Args::usage(argv[0]);
             return 0;
         }
     }
 
-    auto args = parseArgs(argc, argv);
+    auto args = Args::parse(argc, argv);
     if (!args)
         return 84;
 
     Network net;
     if (!net.connect(*args))
         return 84;
-
     if (!net.handshake())
         return 84;
 

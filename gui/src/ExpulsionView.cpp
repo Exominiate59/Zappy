@@ -7,15 +7,14 @@
 
 #include "ExpulsionView.hpp"
 #include "Layout.hpp"
-#include <cstdint> 
-
+#include <cstdint>
 
 void ExpulsionView::update(GameState &state, float dt) const
 {
-    for (auto it = state.expulsions.begin(); it != state.expulsions.end();) {
-        it->timeLeft -= dt;
-        if (it->timeLeft <= 0.f)
-            it = state.expulsions.erase(it);
+    for (auto it = state.expulsions().begin(); it != state.expulsions().end();) {
+        it->decTime(dt);
+        if (it->timeLeft() <= 0.f)
+            it = state.expulsions().erase(it);
         else
             ++it;
     }
@@ -23,24 +22,25 @@ void ExpulsionView::update(GameState &state, float dt) const
 
 void ExpulsionView::draw(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
-    const float maxR  = std::min(tileW, tileH) * 2.4f;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
+    const float maxR = std::min(tileW, tileH) * 2.4f;
 
-    for (const Expulsion &e : state.expulsions) {
-        const float life     = e.timeLeft / DURATION;
+    for (const Expulsion &e : state.expulsions()) {
+        const float life = e.timeLeft() / DURATION;
         const float progress = 1.f - life;
-        const float radius   = maxR * (0.15f + 0.85f * progress);
-        const float cx       = e.x * tileW + tileW / 2.f;
-        const float cy       = e.y * tileH + tileH / 2.f;
-        const auto  alpha    = static_cast<std::uint8_t>(life * 230.f);
+        const float eased = progress * (2.f - progress);
+        const float radius = maxR * (0.15f + 0.85f * eased);
+        const float cx = e.x() * tileW + tileW / 2.f;
+        const float cy = e.y() * tileH + tileH / 2.f;
+        const auto alpha = static_cast<std::uint8_t>(life * 230.f);
 
-        const float coreR  = maxR * 0.5f * life;
-        const auto  coreA  = static_cast<std::uint8_t>(life * life * 200.f);
+        const float coreR = maxR * 0.5f * life;
+        const auto coreA = static_cast<std::uint8_t>(life * life * 200.f);
         sf::CircleShape core(coreR, 24);
         core.setOrigin(sf::Vector2f(coreR, coreR));
         core.setPosition(sf::Vector2f(cx, cy));

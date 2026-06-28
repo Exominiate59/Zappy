@@ -20,6 +20,8 @@ private:
 
     std::string _buffer;
 
+    static int parseId(const std::string &sid);
+
     void parseLine(const std::string &line, GameState &state);
 
     void parseMsz(std::istringstream &ss, GameState &state);

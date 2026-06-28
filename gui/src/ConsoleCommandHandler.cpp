@@ -38,13 +38,13 @@ bool ConsoleCommandHandler::queuePrintRequest(const std::string &cmd,
         } catch (const std::exception &) {
             pid = -1;
         }
-        if (!state.players.count(pid)) {
+        if (!state.players().count(pid)) {
             std::cerr << "[GUI] player " << id << " doesn't exist\n";
             return false;
         }
-        state.awaitingPrints.insert(type + id);
+        state.awaitingPrints().insert(type + id);
     } else if (type == "sgt") {
-        state.awaitingPrints.insert("sgt");
+        state.awaitingPrints().insert("sgt");
     }
     return true;
 }

@@ -24,14 +24,10 @@ private:
         "food", "linemate", "deraumere", "sibur",
         "mendiane", "phiras", "thystame"
     }};
-    static constexpr std::array<int Tile::*, 7> FIELDS = {{
-        &Tile::food, &Tile::linemate, &Tile::deraumere, &Tile::sibur,
-        &Tile::mendiane, &Tile::phiras, &Tile::thystame
-    }};
     static constexpr std::array<const sf::Texture *(*)(), 7> GETTERS = {{
-        getHealTexture, getPotionTexture, getSwordTexture,
-        getPickaxeTexture, getPickaxeVampireTexture,
-        getBotrkTexture, getInfinitySwordTexture
+        ItemTextures::heal, ItemTextures::potion, ItemTextures::sword,
+        ItemTextures::pickaxe, ItemTextures::pickaxeVampire,
+        ItemTextures::botrk, ItemTextures::infinitySword
     }};
     static constexpr std::array<sf::Color, 7> FALLBACKS = {{
         sf::Color(80,  200, 80),  sf::Color(240, 220, 50),

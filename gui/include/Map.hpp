@@ -25,8 +25,8 @@ public:
         sf::Color(220, 220, 220),
     }};
     static constexpr std::array<const sf::Texture *(*)(), 7> GETTERS = {{
-        getHealTexture, getPotionTexture, getSwordTexture,
-        getPickaxeTexture, getPickaxeVampireTexture,
-        getBotrkTexture, getInfinitySwordTexture
+        ItemTextures::heal, ItemTextures::potion, ItemTextures::sword,
+        ItemTextures::pickaxe, ItemTextures::pickaxeVampire,
+        ItemTextures::botrk, ItemTextures::infinitySword
     }};
 };

@@ -5,132 +5,33 @@
 ** Item.cpp
 */
 
+#include <map>
+#include <optional>
+#include <string>
 #include "Item.hpp"
 #include "Layout.hpp"
-#include <optional>
 
-const sf::Texture *getHealTexture()
+const sf::Texture *ItemTextures::_cached(const char *path)
 {
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
+    static std::map<std::string, std::optional<sf::Texture>> cache;
 
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(HEAL_PATH))
-            tex = std::move(t);
+    auto it = cache.find(path);
+    if (it == cache.end()) {
+        std::optional<sf::Texture> loaded;
+        sf::Texture texture;
+        if (texture.loadFromFile(path))
+            loaded = std::move(texture);
+        it = cache.emplace(path, std::move(loaded)).first;
     }
-    return tex.has_value() ? &tex.value() : nullptr;
+    return it->second.has_value() ? &it->second.value() : nullptr;
 }
 
-const sf::Texture *getPotionTexture () 
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(POTION_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-
-const sf::Texture *getSwordTexture () 
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(SWORD_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-const sf::Texture *getPickaxeTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(PICKAXE_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-const sf::Texture *getPickaxeVampireTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(PICKAXE_VAMPIRE_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-const sf::Texture *getBotrkTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(BOTRK_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-const sf::Texture *getInfinitySwordTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(INFINITY_SWORD_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-const sf::Texture *getVictoryTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(VICTORY_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
-
-const sf::Texture *getEggTexture()
-{
-    static std::optional<sf::Texture> tex;
-    static bool loaded = false;
-
-    if (!loaded) {
-        loaded = true;
-        sf::Texture t;
-        if (t.loadFromFile(EGG_PATH))
-            tex = std::move(t);
-    }
-    return tex.has_value() ? &tex.value() : nullptr;
-}
+const sf::Texture *ItemTextures::heal() { return _cached(HEAL_PATH); }
+const sf::Texture *ItemTextures::potion() { return _cached(POTION_PATH); }
+const sf::Texture *ItemTextures::sword() { return _cached(SWORD_PATH); }
+const sf::Texture *ItemTextures::pickaxe() { return _cached(PICKAXE_PATH); }
+const sf::Texture *ItemTextures::pickaxeVampire() { return _cached(PICKAXE_VAMPIRE_PATH); }
+const sf::Texture *ItemTextures::botrk() { return _cached(BOTRK_PATH); }
+const sf::Texture *ItemTextures::infinitySword() { return _cached(INFINITY_SWORD_PATH); }
+const sf::Texture *ItemTextures::victory() { return _cached(VICTORY_PATH); }
+const sf::Texture *ItemTextures::egg() { return _cached(EGG_PATH); }

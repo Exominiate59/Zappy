@@ -13,23 +13,23 @@
 
 void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW   = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW  = mapW / state.width;
-    const float tileH  = static_cast<float>(window.getSize().y) / state.height;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
     const float radius = std::min(tileW, tileH) / 5.f;
-    const float size   = std::min(tileW, tileH) / 2.f;
-    const sf::Texture *tex = getEggTexture();
+    const float size = std::min(tileW, tileH) / 2.f;
+    const sf::Texture *tex = ItemTextures::egg();
 
     const float haloR = std::min(tileW, tileH) / 3.f;
 
-    for (const auto &[id, egg] : state.eggs) {
-        const float cx = egg.x * tileW + tileW / 2.f;
-        const float cy = egg.y * tileH + tileH / 2.f;
+    for (const auto &[id, egg] : state.eggs()) {
+        const float cx = egg.x() * tileW + tileW / 2.f;
+        const float cy = egg.y() * tileH + tileH / 2.f;
 
-        if (egg.ready) {
+        if (egg.ready()) {
             sf::CircleShape halo(haloR);
             halo.setOrigin(sf::Vector2f(haloR, haloR));
             halo.setPosition(sf::Vector2f(cx, cy));
@@ -59,10 +59,10 @@ void Eggs::draw(sf::RenderWindow &window, const GameState &state) const
 
 void Eggs::updateHatchings(GameState &state, float dt) const
 {
-    for (auto it = state.hatchings.begin(); it != state.hatchings.end();) {
-        it->timeLeft -= dt;
-        if (it->timeLeft <= 0.f)
-            it = state.hatchings.erase(it);
+    for (auto it = state.hatchings().begin(); it != state.hatchings().end();) {
+        it->decTime(dt);
+        if (it->timeLeft() <= 0.f)
+            it = state.hatchings().erase(it);
         else
             ++it;
     }
@@ -70,21 +70,22 @@ void Eggs::updateHatchings(GameState &state, float dt) const
 
 void Eggs::drawHatchings(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
-    const float maxR  = std::min(tileW, tileH) / 2.f;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
+    const float maxR = std::min(tileW, tileH) / 2.f;
 
-    for (const Hatching &hatch : state.hatchings) {
-        const float t     = hatch.timeLeft;
-        const float grow  = 1.f - t;
-        const float r     = maxR * (0.3f + 0.7f * grow);
-        const auto  alpha = static_cast<std::uint8_t>(t * 220.f);
-        const float cx    = hatch.x * tileW + tileW / 2.f;
-        const float cy    = hatch.y * tileH + tileH / 2.f;
+    for (const Hatching &hatch : state.hatchings()) {
+        const float t = hatch.timeLeft();
+        const float grow = 1.f - t;
+        const float eased = grow * (2.f - grow);
+        const float r = maxR * (0.3f + 0.7f * eased);
+        const auto alpha = static_cast<std::uint8_t>(t * 220.f);
+        const float cx = hatch.x() * tileW + tileW / 2.f;
+        const float cy = hatch.y() * tileH + tileH / 2.f;
 
         sf::CircleShape c(r, 24);
         c.setOrigin(sf::Vector2f(r, r));

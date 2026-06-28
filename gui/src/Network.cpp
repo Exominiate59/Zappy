@@ -10,14 +10,14 @@
 
 bool Network::connect(const Args &args)
 {
-    auto ip = sf::IpAddress::resolve(args.host);
+    auto ip = sf::IpAddress::resolve(args.host());
 
-    if (!ip || _socket.connect(*ip, args.port) != sf::Socket::Status::Done) {
+    if (!ip || _socket.connect(*ip, args.port()) != sf::Socket::Status::Done) {
         std::cerr << "Erreur: impossible de se connecter a "
-                  << args.host << ":" << args.port << "\n";
+                  << args.host() << ":" << args.port() << "\n";
         return false;
     }
-    std::cout << "Connecte au serveur " << args.host << ":" << args.port << "\n";
+    std::cout << "Connecte au serveur " << args.host() << ":" << args.port() << "\n";
     return true;
 }
 

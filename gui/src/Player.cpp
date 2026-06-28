@@ -16,11 +16,11 @@
 PlayerRenderer::PlayerRenderer(const sf::Font &font)
     : _font(font),
       _colors{
-          sf::Color(220, 80,  80),
-          sf::Color(80,  120, 220),
+          sf::Color(220, 80, 80),
+          sf::Color(80, 120, 220),
           sf::Color(220, 180, 50),
-          sf::Color(80,  200, 120),
-          sf::Color(180, 80,  220),
+          sf::Color(80, 200, 120),
+          sf::Color(180, 80, 220),
           sf::Color(220, 130, 50),
       }
 {
@@ -28,21 +28,21 @@ PlayerRenderer::PlayerRenderer(const sf::Font &font)
 
 void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW   = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW  = mapW / state.width;
-    const float tileH  = static_cast<float>(window.getSize().y) / state.height;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
     const float radius = std::min(tileW, tileH) / 4.f;
 
-    for (const auto &[id, player] : state.players) {
-        const float cx = player.x * tileW + tileW / 2.f;
-        const float cy = player.y * tileH + tileH / 2.f;
+    for (const auto &[id, player] : state.players()) {
+        const float cx = player.x() * tileW + tileW / 2.f;
+        const float cy = player.y() * tileH + tileH / 2.f;
 
         sf::Color color = sf::Color(200, 200, 200);
-        for (std::size_t i = 0; i < state.teams.size(); i++) {
-            if (state.teams[i] == player.team) {
+        for (std::size_t i = 0; i < state.teams().size(); i++) {
+            if (state.teams()[i] == player.team()) {
                 color = _colors[i % _colors.size()];
                 break;
             }
@@ -56,7 +56,7 @@ void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) cons
         circle.setPosition(sf::Vector2f(cx, cy));
         window.draw(circle);
 
-        drawDirection(window, cx, cy, radius, player.orientation);
+        drawDirection(window, cx, cy, radius, player.orientation());
     }
 }
 
@@ -68,17 +68,17 @@ void PlayerRenderer::drawDirection(sf::RenderWindow &window, float cx, float cy,
 
     switch (orientation) {
         case 1: dy = -1.f; break;
-        case 2: dx =  1.f; break;
-        case 3: dy =  1.f; break;
+        case 2: dx = 1.f; break;
+        case 3: dy = 1.f; break;
         case 4: dx = -1.f; break;
         default: return;
     }
 
-    const float px = -dy;  
-    const float py =  dx;
-    const float hw   = radius * 0.4f;
-    const float base = radius + 3.f;   
-    const float tip  = radius + 11.f;  
+    const float px = -dy;
+    const float py = dx;
+    const float hw = radius * 0.4f;
+    const float base = radius + 3.f;
+    const float tip = radius + 11.f;
 
     sf::ConvexShape tri;
     tri.setPointCount(3);
@@ -93,22 +93,21 @@ void PlayerRenderer::drawDirection(sf::RenderWindow &window, float cx, float cy,
 
 void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
 
-    
     std::map<std::pair<int,int>, int> counts;
-    for (const auto &[id, p] : state.players)
-        counts[{p.x, p.y}]++;
+    for (const auto &[id, p] : state.players())
+        counts[{p.x(), p.y()}]++;
 
     for (const auto &[pos, count] : counts) {
         if (count < 2) continue;
 
-        const float tileX = pos.first  * tileW;
+        const float tileX = pos.first * tileW;
         const float tileY = pos.second * tileH;
 
         const float bx = tileX + tileW - 14.f;
@@ -130,18 +129,18 @@ void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &
 
 void PlayerRenderer::drawLevels(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
 
-    for (const auto &[id, player] : state.players) {
-        const float cx = player.x * tileW + tileW / 2.f;
-        const float cy = player.y * tileH + tileH / 2.f;
+    for (const auto &[id, player] : state.players()) {
+        const float cx = player.x() * tileW + tileW / 2.f;
+        const float cy = player.y() * tileH + tileH / 2.f;
 
-        sf::Text text(_font, std::to_string(player.level), 12);
+        sf::Text text(_font, std::to_string(player.level()), 12);
         text.setFillColor(sf::Color::White);
         text.setOutlineColor(sf::Color::Black);
         text.setOutlineThickness(1.f);

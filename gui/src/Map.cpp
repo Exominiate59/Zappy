@@ -14,10 +14,9 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
     float tileX, float tileY, float tileW, float tileH)
 {
     const float dotSize = std::min(tileW, tileH) / 4.f;
-    const int quantities[7] = {
-        tile.food, tile.linemate, tile.deraumere, tile.sibur,
-        tile.mendiane, tile.phiras, tile.thystame
-    };
+    int quantities[7];
+    for (int i = 0; i < 7; i++)
+        quantities[i] = tile.get(i);
 
     int col = 0, row = 0;
     for (int i = 0; i < 7; i++) {
@@ -46,16 +45,16 @@ static void drawResources(sf::RenderWindow &window, const Tile &tile,
 
 void Map::draw(sf::RenderWindow &window, const GameState &state) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = getMapWidth(static_cast<float>(window.getSize().x));
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
+    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
 
-    for (int y = 0; y < state.height; y++) {
-        for (int x = 0; x < state.width; x++) {
-            const Tile &tile = state.map[y][x];
+    for (int y = 0; y < state.height(); y++) {
+        for (int x = 0; x < state.width(); x++) {
+            const Tile &tile = state.map()[y][x];
             const float px = x * tileW + 1.f;
             const float py = y * tileH + 1.f;
 

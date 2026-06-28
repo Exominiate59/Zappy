@@ -24,7 +24,7 @@ void Timer::draw(sf::RenderWindow &window, float elapsed) const
     ss << std::setfill('0') << std::setw(2) << minutes
        << ":" << std::setfill('0') << std::setw(2) << seconds;
 
-    const float winW   = static_cast<float>(window.getSize().x);
+    const float winW = static_cast<float>(window.getSize().x);
     const float panelX = getPanelX(winW);
 
     sf::Text timerText(_font, ss.str(), 22);

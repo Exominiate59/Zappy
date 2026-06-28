@@ -43,8 +43,9 @@ float InventoryView::draw(sf::RenderWindow &window, const std::array<int, 7> &in
     float x, float y, float maxWidth, bool skipZero) const
 {
     static const std::array<const sf::Texture *(*)(), 7> getters = {
-        getHealTexture, getPotionTexture, getSwordTexture, getPickaxeTexture,
-        getPickaxeVampireTexture, getBotrkTexture, getInfinitySwordTexture
+        ItemTextures::heal, ItemTextures::potion, ItemTextures::sword,
+        ItemTextures::pickaxe, ItemTextures::pickaxeVampire,
+        ItemTextures::botrk, ItemTextures::infinitySword
     };
     static const std::array<sf::Color, 7> fallbacks = {
         sf::Color(80, 200, 80),  sf::Color(240, 220, 50), sf::Color(240, 140, 40),

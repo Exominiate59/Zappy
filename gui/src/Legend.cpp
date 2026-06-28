@@ -17,7 +17,7 @@ float Legend::drawContent(sf::RenderWindow &window, const GameState &state,
     float x, float y, float width) const
 {
     const float iconSize = 14.f;
-    const float rowH     = 18.f;
+    const float rowH = 18.f;
     (void)width;
 
     for (std::size_t i = 0; i < 7; i++) {
@@ -38,9 +38,9 @@ float Legend::drawContent(sf::RenderWindow &window, const GameState &state,
         }
 
         int total = 0;
-        for (const auto &row : state.map)
+        for (const auto &row : state.map())
             for (const auto &tile : row)
-                total += tile.*FIELDS[i];
+                total += tile.get(i);
 
         std::ostringstream label;
         label << NAMES[i] << " x" << total;
