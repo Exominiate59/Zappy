@@ -133,7 +133,7 @@ void Server::_playerSpawn(Client &client, const std::string &line)
 void Server::_registerGui(Client &client)
 {
     for (const auto &player : _players) {
-        _protocol.broadcastPnw(player);
+        _protocol.sendPnw(client.fd(), player);
         _protocol.sendPin(client.fd(), player);
     }
     for (const auto &egg : _eggs) {
@@ -321,9 +321,10 @@ void Server::run()
         int ready = poll(fds.data(), fds.size(), timeout_ms);
         if (ready < 0)
             break;
+        size_t oldClientCount = _clients.size();
         if (fds[0].revents & POLLIN)
             _acceptClient();
-        for (int i = (int)_clients.size() - 1; i >= 0; i--) {
+        for (int i = (int)oldClientCount - 1; i >= 0; i--) {
             if (fds[i + 1].revents & POLLIN)
                 _handleData(_clients[i]);
         }
