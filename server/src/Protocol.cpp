@@ -56,6 +56,15 @@ void Protocol::sendWelcome(int fd)
     sendRaw(fd, "WELCOME\n");
 }
 
+void Protocol::sendPnw(int fd, const Player &player)
+{
+    std::string msg = "pnw #" + std::to_string(player.id()) + " "
+        + std::to_string(player.x()) + " " + std::to_string(player.y()) + " "
+        + std::to_string(player.orientation()) + " "
+        + std::to_string(player.level()) + " " + player.teamName() + "\n";
+    sendRaw(fd, msg);
+}
+
 void Protocol::sendBct(int fd, int x, int y)
 {
     sendRaw(fd, _formatBct(x, y));
@@ -175,14 +184,9 @@ void Protocol::sendInventory(int fd, const Player &player)
     sendRaw(fd, ss.str());
 }
 
-void Protocol::sendConnectNbr(int fd, const Player &player)
+void Protocol::sendConnectNbr(int fd, int count)
 {
-    int count = 0;
-
-    for (auto &other : _players)
-        if (other.teamName() == player.teamName())
-            count++;
-    sendRaw(fd, std::to_string((int)_config.clientsNb() - count) + "\n");
+    sendRaw(fd, std::to_string(count) + "\n");
 }
 
 void Protocol::handleGuiCmd(Client &client, const std::string &line)
@@ -210,7 +214,7 @@ void Protocol::handleGuiCmd(Client &client, const std::string &line)
     if (line.size() > 4 && line.substr(0, 4) == "sst ") {
         try {
             int freq = std::stoi(line.substr(4));
-            if (freq > 0) {
+            if (freq > 0 && freq <= 10000) {
                 _config.setFreq(static_cast<unsigned int>(freq));
                 sendRaw(client.fd(), "sst " + std::to_string(_config.freq()) + "\n");
             } else {
