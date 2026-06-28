@@ -150,6 +150,7 @@ Gère tout le protocole réseau.
 | `handleHandshake(client, line)` | Identifie GUI ou IA |
 | `sendGuiInit(client)` | Dump complet de la carte au GUI |
 | `sendAiHandshake(fd)` | Envoie `clientsNb` + dimensions |
+| `sendPnw(fd, player)` | `pnw` ciblé sur un seul fd |
 | `sendPpo/Plv/Pin(fd, player)` | Position / niveau / inventaire |
 | `broadcastPnw/Ppo/Plv/Pdi` | Notifie tous les GUI |
 | `broadcastBct(x, y)` | Notifie un changement de case |
@@ -237,7 +238,7 @@ run()
 | Requête | Réponse |
 |---|---|
 | `sgt\n` | `sgt T\n` |
-| `sst T\n` | `sst T\n` ou `sbp\n` |
+| `sst T\n` | `sst T\n` si `1 ≤ T ≤ 10000`, sinon `sbp\n` |
 | `msz\n` | `msz W H\n` |
 | `tna\n` | `tna name\n` × N |
 | `mct\n` | `bct x y q0..q6\n` × toutes les cases |
