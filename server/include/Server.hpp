@@ -98,7 +98,8 @@ class Server {
         void _acceptClient();
         void _removeClient(int fd);
         void _handleData(Client &client);
-        void _playerSpawn(Client &client, const std::string &line);
+        bool _playerSpawn(Client &client, const std::string &line);
+        int _availableSlots(const std::string &team) const;
         void _registerGui(Client &client);
         void _tick();
         void _tickCommands();

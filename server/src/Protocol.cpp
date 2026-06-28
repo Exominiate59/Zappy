@@ -92,9 +92,9 @@ void Protocol::sendGuiInit(Client &client)
             sendBct(client.fd(), x, y);
 }
 
-void Protocol::sendAiHandshake(int fd)
+void Protocol::sendAiHandshake(int fd, int slots)
 {
-    sendRaw(fd, std::to_string(_config.clientsNb()) + "\n");
+    sendRaw(fd, std::to_string(slots) + "\n");
     sendRaw(fd, std::to_string(_config.width()) + " "
         + std::to_string(_config.height()) + "\n");
 }
@@ -112,7 +112,6 @@ bool Protocol::handleHandshake(Client &client, const std::string &line)
         client.setType(ClientType::AI);
         std::cout << "  \033[33m\033[1m[AI]\033[0m  team=" << line
                   << "   fd=" << client.fd() << "\n";
-        sendAiHandshake(client.fd());
         return true;
     }
     std::cout << "  \033[31m\033[1m[?]\033[0m   unknown: " << line

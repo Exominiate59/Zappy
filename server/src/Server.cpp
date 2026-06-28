@@ -102,24 +102,36 @@ void Server::_spawnInitialEggs()
     }
 }
 
-void Server::_playerSpawn(Client &client, const std::string &line)
+int Server::_availableSlots(const std::string &team) const
 {
+    int count = 0;
+
+    for (const auto &egg : _eggs)
+        if (egg.hatched() && egg.teamName() == team)
+            count++;
+    return count;
+}
+
+bool Server::_playerSpawn(Client &client, const std::string &line)
+{
+    int slots = _availableSlots(line);
+
+    _protocol.sendAiHandshake(client.fd(), slots);
+    if (slots <= 0)
+        return false;
+
+    auto it = std::find_if(_eggs.begin(), _eggs.end(),
+        [&line](const Egg &e) { return e.hatched() && e.teamName() == line; });
     Player player;
     player.setId(++_nextId);
     player.setFd(client.fd());
     player.setOrientation(static_cast<Orientation>(rand() % 4 + 1));
     player.setTeamName(line);
+    player.setPos(it->x(), it->y());
+    int eggId = it->id();
+    _eggs.erase(it);
+    _protocol.guiBroadcast("ebo #" + std::to_string(eggId) + "\n");
 
-    auto it = std::find_if(_eggs.begin(), _eggs.end(),
-        [&line](const Egg &e) { return e.hatched() && e.teamName() == line; });
-    if (it != _eggs.end()) {
-        player.setPos(it->x(), it->y());
-        int eggId = it->id();
-        _eggs.erase(it);
-        _protocol.guiBroadcast("ebo #" + std::to_string(eggId) + "\n");
-    } else {
-        player.setPos(rand() % _config.width(), rand() % _config.height());
-    }
     _players.push_back(player);
     std::cout << "  \033[33m\033[1m[#" << player.id() << "]\033[0m spawned"
               << "   team=" << player.teamName() << "   pos=(" << player.x()
@@ -128,6 +140,7 @@ void Server::_playerSpawn(Client &client, const std::string &line)
     for (auto &c : _clients)
         if (c.isGui())
             _protocol.sendPin(c.fd(), player);
+    return true;
 }
 
 void Server::_registerGui(Client &client)
@@ -172,9 +185,12 @@ void Server::_handleData(Client &client)
                 _removeClient(client.fd());
                 return;
             }
-            if (client.isAi())
-                _playerSpawn(client, line);
-            else if (client.isGui())
+            if (client.isAi()) {
+                if (!_playerSpawn(client, line)) {
+                    _removeClient(client.fd());
+                    return;
+                }
+            } else if (client.isGui())
                 _registerGui(client);
         } else {
             if (line.size() > 1024) {
