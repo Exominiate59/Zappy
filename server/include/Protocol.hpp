@@ -25,7 +25,7 @@ class Protocol {
         void sendWelcome(int fd);
         bool handleHandshake(Client &client, const std::string &line);
         void sendGuiInit(Client &client);
-        void sendAiHandshake(int fd);
+        void sendAiHandshake(int fd, int slots);
 
         void sendBct(int fd, int x, int y);
         void sendPnw(int fd, const Player &player);
