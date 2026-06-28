@@ -64,12 +64,18 @@ class Client:
         self.sock.setblocking(False)
 
     def _send_raw(self, data):
-        self.sock.sendall(data.encode())
+        try:
+            self.sock.sendall(data.encode())
+            return True
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self._alive = False
+            return False
 
     def send_command(self, command):
         if self._pending >= MAX_PENDING_COMMANDS:
             return False
-        self._send_raw(command + "\n")
+        if not self._send_raw(command + "\n"):
+            return False
         self._pending += 1
         self._cmd_queue.append(command)
         return True
