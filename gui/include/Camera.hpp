@@ -34,7 +34,7 @@ private:
     sf::View _uiView;
     std::set<sf::Keyboard::Key> _keys;
 
-    static constexpr float BTN_H    = 24.f;
-    static constexpr float SPEED    = 300.f;
+    static constexpr float BTN_H = 24.f;
+    static constexpr float SPEED = 300.f;
     static constexpr float ZOOM_SPD = 1.5f;
 };

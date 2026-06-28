@@ -7,12 +7,30 @@
 
 #pragma once
 
-struct Tile {
-    int food = 0;
-    int linemate = 0;
-    int deraumere = 0;
-    int sibur = 0;
-    int mendiane = 0;
-    int phiras = 0;
-    int thystame = 0;
+#include <array>
+#include "Resource.hpp"
+
+class Tile {
+    public:
+        int get(Resource resource) const
+        {
+            return _counts[static_cast<int>(resource)];
+        }
+
+        void add(Resource resource, int amount = 1)
+        {
+            _counts[static_cast<int>(resource)] += amount;
+        }
+
+        bool remove(Resource resource, int amount = 1)
+        {
+            int &count = _counts[static_cast<int>(resource)];
+            if (count < amount)
+                return false;
+            count -= amount;
+            return true;
+        }
+
+    private:
+        std::array<int, Resources::COUNT> _counts{};
 };

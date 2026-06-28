@@ -25,22 +25,22 @@ float MapInfo::drawContent(sf::RenderWindow &window, const GameState &state,
     std::array<std::string, 4> lines;
     {
         std::ostringstream ss;
-        ss << "Taille : " << state.width << "x" << state.height;
+        ss << "Taille : " << state.width() << "x" << state.height();
         lines[0] = ss.str();
     }
     {
         std::ostringstream ss;
-        ss << "Joueurs : " << state.players.size();
+        ss << "Joueurs : " << state.players().size();
         lines[1] = ss.str();
     }
     {
         std::ostringstream ss;
-        ss << "Oeufs : " << state.eggs.size();
+        ss << "Oeufs : " << state.eggs().size();
         lines[2] = ss.str();
     }
     {
         std::ostringstream ss;
-        ss << "Equipes : " << state.teams.size();
+        ss << "Equipes : " << state.teams().size();
         lines[3] = ss.str();
     }
 

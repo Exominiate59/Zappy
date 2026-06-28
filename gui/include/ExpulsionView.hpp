@@ -14,4 +14,7 @@ class ExpulsionView {
 public:
     void update(GameState &state, float dt) const;
     void draw(sf::RenderWindow &window, const GameState &state) const;
+
+private:
+    static constexpr float DURATION = 0.5f;
 };

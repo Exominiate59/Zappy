@@ -7,28 +7,26 @@
 
 #include "ArgsParse.hpp"
 #include "Server.hpp"
-#include <iostream>
-
-static void usage(const char *bin)
-{
-    std::cout << "USAGE: " << bin
-              << " -p port -x width -y height"
-              << " -n name1 name2 ... -c clientsNb -f freq\n";
-}
+#include "Cli.hpp"
+#include <cstdlib>
+#include <ctime>
+#include <string>
 
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "-h") {
-            usage(argv[0]);
+            Cli::usage(argv[0]);
             return 0;
         }
     }
-    Config config = parseArgs(argc, argv);
-    if (VerifConfig(config) == -1) {
-        usage(argv[0]);
+    srand(static_cast<unsigned int>(time(nullptr)));
+    Config config = ArgsParser::parse(argc, argv);
+    if (!ArgsParser::verify(config)) {
+        Cli::usage(argv[0]);
         return 84;
     }
+    Cli::printBanner(config);
     Server server(config);
     server.run();
     return 0;

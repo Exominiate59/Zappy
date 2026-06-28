@@ -13,14 +13,24 @@
 #include "Item.hpp"
 #include "InventoryView.hpp"
 
-static constexpr float PAD    = 8.f;
-static constexpr float W      = 200.f;
+static constexpr float PAD = 8.f;
+static constexpr float W = 200.f;
 static constexpr float LINE_H = 20.f;
 
-struct ResourceEntry {
-    const char          *name;
-    const sf::Texture *(* getter)();
-    int Tile::*          field;
+class ResourceEntry {
+    public:
+        constexpr ResourceEntry(const char *name,
+            const sf::Texture *(*getter)(), int index)
+            : _name(name), _getter(getter), _index(index) {}
+
+        const char *name() const { return _name; }
+        const sf::Texture *texture() const { return _getter(); }
+        int index() const { return _index; }
+
+    private:
+        const char *_name;
+        const sf::Texture *(*_getter)();
+        int _index;
 };
 
 class TileInfo {
@@ -31,13 +41,13 @@ public:
 
 private:
     static constexpr std::array<ResourceEntry, 7> RESOURCES = {{
-        { "Nourriture", getHealTexture,          &Tile::food      },
-        { "Linemate",   getPotionTexture,        &Tile::linemate  },
-        { "Deraumere",  getSwordTexture,         &Tile::deraumere },
-        { "Sibur",      getPickaxeTexture,       &Tile::sibur     },
-        { "Mendiane",   getPickaxeVampireTexture, &Tile::mendiane },
-        { "Phiras",     getBotrkTexture,         &Tile::phiras    },
-        { "Thystame",   getInfinitySwordTexture, &Tile::thystame  },
+        { "Nourriture", ItemTextures::heal,           0 },
+        { "Linemate",   ItemTextures::potion,         1 },
+        { "Deraumere",  ItemTextures::sword,          2 },
+        { "Sibur",      ItemTextures::pickaxe,        3 },
+        { "Mendiane",   ItemTextures::pickaxeVampire, 4 },
+        { "Phiras",     ItemTextures::botrk,          5 },
+        { "Thystame",   ItemTextures::infinitySword,  6 },
     }};
 
     const sf::Font &_font;

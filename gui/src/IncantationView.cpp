@@ -14,8 +14,8 @@ void IncantationView::drawOne(sf::RenderWindow &window, float cx, float cy,
     float tile, float time) const
 {
     const sf::Color color(80, 160, 255);
-    const float base   = tile * 0.42f;
-    const float pulse  = 0.85f + 0.15f * std::sin(time * PULSE_SPEED);
+    const float base = tile * 0.42f;
+    const float pulse = 0.85f + 0.15f * std::sin(time * PULSE_SPEED);
     const float radius = base * pulse;
 
     sf::CircleShape glow(radius, 40);
@@ -37,19 +37,19 @@ void IncantationView::drawOne(sf::RenderWindow &window, float cx, float cy,
 void IncantationView::draw(sf::RenderWindow &window, const GameState &state,
     float time) const
 {
-    if (state.width == 0 || state.height == 0)
+    if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW  = static_cast<float>(window.getSize().x) - SIDE_PANEL_W;
-    const float tileW = mapW / state.width;
-    const float tileH = static_cast<float>(window.getSize().y) / state.height;
-    const float tile  = std::min(tileW, tileH);
+    const float mapW = Layout::mapWidth(static_cast<float>(window.getSize().x));
+    const float tileW = mapW / state.width();
+    const float tileH = static_cast<float>(window.getSize().y) / state.height();
+    const float tile = std::min(tileW, tileH);
 
-    for (const Incantation &inc : state.incantations) {
-        if (inc.x < 0 || inc.x >= state.width || inc.y < 0 || inc.y >= state.height)
+    for (const Incantation &inc : state.incantations()) {
+        if (inc.x() < 0 || inc.x() >= state.width() || inc.y() < 0 || inc.y() >= state.height())
             continue;
-        const float cx = inc.x * tileW + tileW / 2.f;
-        const float cy = inc.y * tileH + tileH / 2.f;
+        const float cx = inc.x() * tileW + tileW / 2.f;
+        const float cy = inc.y() * tileH + tileH / 2.f;
         drawOne(window, cx, cy, tile, time);
     }
 }

@@ -15,6 +15,7 @@ CXXFLAGS = -Wall -Wextra -Werror -std=c++17 -I./include $(SFML_CFLAGS)
 LDFLAGS	= $(SFML_LIBS)
 
 SRC		= src/main.cpp \
+		  src/Args.cpp \
 		  src/Network.cpp \
 		  src/Parser.cpp \
 		  src/Map.cpp \
@@ -25,6 +26,7 @@ SRC		= src/main.cpp \
 		  src/Frequency.cpp \
 		  src/Camera.cpp \
 		  src/Console.cpp \
+		  src/ConsoleCommandHandler.cpp \
 		  src/CommandValidator.cpp \
 		  src/MessagesView.cpp \
 		  src/IncantationView.cpp \

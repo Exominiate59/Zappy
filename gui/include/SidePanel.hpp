@@ -26,12 +26,23 @@ public:
 
 private:
     static constexpr float HEADER_H = 22.f;
-    static constexpr float TOP      = 70.f;
+    static constexpr float TOP = 70.f;
 
-    struct Section {
-        std::string  title;
-        bool         expanded;
-        sf::FloatRect header;
+    class Section {
+        public:
+            Section(const std::string &title, bool expanded)
+                : _title(title), _expanded(expanded) {}
+
+            const std::string &title() const { return _title; }
+            bool expanded() const { return _expanded; }
+            void setExpanded(bool expanded) { _expanded = expanded; }
+            const sf::FloatRect &header() const { return _header; }
+            void setHeader(const sf::FloatRect &header) { _header = header; }
+
+        private:
+            std::string _title;
+            bool _expanded;
+            sf::FloatRect _header;
     };
 
     float drawHeader(sf::RenderWindow &window, Section &section,

@@ -15,7 +15,7 @@
 class Network {
 public:
     bool connect(const Args &args);
-    void handshake();
+    bool handshake();
     void poll(Parser &parser, GameState &state);
     void send(const std::string &cmd);
 

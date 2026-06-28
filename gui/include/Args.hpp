@@ -10,9 +10,15 @@
 #include <string>
 #include <optional>
 
-struct Args {
-    std::string host = "localhost";
-    unsigned short port = 0;
-};
+class Args {
+    public:
+        const std::string &host() const { return _host; }
+        unsigned short port() const { return _port; }
 
-std::optional<Args> parseArgs(int argc, char **argv);
+        static std::optional<Args> parse(int argc, char **argv);
+        static void usage(const char *bin);
+
+    private:
+        std::string _host = "localhost";
+        unsigned short _port = 0;
+};

@@ -24,30 +24,30 @@ std::array<int, 7> Team::teamInventory(const GameState &state,
     const std::string &teamName) const
 {
     std::array<int, 7> total = {};
-    for (const auto &[id, p] : state.players)
-        if (p.team == teamName)
+    for (const auto &[id, p] : state.players())
+        if (p.team() == teamName)
             for (int i = 0; i < 7; i++)
-                total[i] += p.inventory[i];
+                total[i] += p.inventory()[i];
     return total;
 }
 
 int Team::getMaxLevel(const GameState &state, const std::string &teamName) const
 {
     int maxLvl = 0;
-    for (const auto &[id, p] : state.players)
-        if (p.team == teamName && p.level > maxLvl)
-            maxLvl = p.level;
+    for (const auto &[id, p] : state.players())
+        if (p.team() == teamName && p.level() > maxLvl)
+            maxLvl = p.level();
     return maxLvl;
 }
 
 void Team::drawPlayers(sf::RenderWindow &window, const GameState &state,
     const std::string &teamName, sf::Color color, float x, float &y) const
 {
-    for (const auto &[id, p] : state.players) {
-        if (p.team != teamName)
+    for (const auto &[id, p] : state.players()) {
+        if (p.team() != teamName)
             continue;
         std::ostringstream ss;
-        ss << "  #" << id << " (" << p.team << ")  lvl " << p.level;
+        ss << "  #" << id << " (" << p.team() << ")  lvl " << p.level();
         sf::Text text(_font, ss.str(), 11);
         text.setFillColor(color);
         text.setPosition(sf::Vector2f(x + 6.f, y));
@@ -59,12 +59,12 @@ void Team::drawPlayers(sf::RenderWindow &window, const GameState &state,
 float Team::drawContent(sf::RenderWindow &window, const GameState &state,
     float x, float y, float width) const
 {
-    const float boxSize  = 14.f;
+    const float boxSize = 14.f;
     const float teamRowH = 26.f;
-    const float startY   = y;
+    const float startY = y;
 
-    for (std::size_t i = 0; i < state.teams.size(); i++) {
-        const std::string &teamName = state.teams[i];
+    for (std::size_t i = 0; i < state.teams().size(); i++) {
+        const std::string &teamName = state.teams()[i];
         sf::Color color = _colors[i % _colors.size()];
 
         sf::RectangleShape box(sf::Vector2f(boxSize, boxSize));

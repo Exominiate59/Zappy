@@ -7,24 +7,25 @@
 
 #pragma once
 
-#include "Tile.hpp"
 #include <vector>
 #include <cstdlib>
+#include "Tile.hpp"
+#include "Resource.hpp"
 
 class Map {
     public:
         Map(int width, int height);
-        void spawnRessources();
+        void spawnResources();
         void respawnResources();
-        int countResource(int Tile::*resource);
+        int countResource(Resource resource) const;
         Tile &getTile(int x, int y);
-        int wrap(int val, int max);
+        int wrap(int val, int max) const;
         int getWidth() const { return _width; }
         int getHeight() const { return _height; }
-    
+
     private:
         int _width;
         int _height;
         std::vector<std::vector<Tile>> _tiles;
-        void placeResource(int amount, int Tile::*resource);
+        void placeResource(int amount, Resource resource);
 };

@@ -20,6 +20,8 @@ private:
 
     std::string _buffer;
 
+    static int parseId(const std::string &sid);
+
     void parseLine(const std::string &line, GameState &state);
 
     void parseMsz(std::istringstream &ss, GameState &state);
@@ -31,6 +33,7 @@ private:
     void parsePdi(std::istringstream &ss, GameState &state);
     void parseEnw(std::istringstream &ss, GameState &state);
     void parseEbo(std::istringstream &ss, GameState &state);
+    void parseEht(std::istringstream &ss, GameState &state);
     void parseEdi(std::istringstream &ss, GameState &state);
     void parseSgt(std::istringstream &ss, GameState &state);
     void parseSst(std::istringstream &ss, GameState &state);

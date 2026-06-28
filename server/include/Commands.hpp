@@ -7,33 +7,67 @@
 
 #pragma once
 
-#include "Player.hpp"
-#include "Map.hpp"
 #include <string>
 #include <vector>
-struct Client;
-struct Egg;
+#include <array>
+#include "Player.hpp"
+#include "Map.hpp"
+#include "Config.hpp"
+#include "Resource.hpp"
 
-std::string cmdForward(Player &player, Map &map);
-std::string cmdRight(Player &player);
-std::string cmdLeft(Player &player);
-std::string cmdTake(Player &player, Map &map, const std::string &obj);
-std::string cmdSet(Player &player, Map &map, const std::string &obj);
-std::string cmdLook(Player &player, Map &map, std::vector<Player> &players);
-int getCmdTicks(const std::string &cmd);
-void cmdBroadcast(Player &sender, const std::string &msg,
-    std::vector<Player> &players, Map &map, std::vector<Client> &clients);
-std::string cmdEject(Player &player, std::vector<Player> &players, Map &map,
-    std::vector<Client> &clients, std::vector<Egg> &eggs);
-std::string cmdFork(Player &player, std::vector<Egg> &eggs, int &nextEggId,
-    std::vector<Client> &clients);
+class Client;
+class Egg;
+class Protocol;
 
-struct IncantationReq {
-    int nbPlayers;
-    int linemate, deraumere, sibur, mendiane, phiras, thystame;
+class IncantationReq {
+    public:
+        IncantationReq(int nbPlayers, int linemate, int deraumere, int sibur,
+            int mendiane, int phiras, int thystame)
+            : _nbPlayers(nbPlayers),
+              _stones{0, linemate, deraumere, sibur, mendiane, phiras, thystame} {}
+
+        int players() const { return _nbPlayers; }
+        int get(Resource resource) const
+        {
+            return _stones[static_cast<int>(resource)];
+        }
+
+    private:
+        int _nbPlayers;
+        std::array<int, Resources::COUNT> _stones;
 };
 
-const IncantationReq &getIncantationReq(int level);
-std::vector<int> checkIncantation(Player &player, std::vector<Player> &players, Map &map);
-void endIncantation(Player &player, std::vector<int> &participants,
-    std::vector<Player> &players, Map &map, std::vector<Client> &clients);
+class CommandHandler {
+    public:
+        CommandHandler(std::vector<Player> &players, Map &map,
+            std::vector<Client> &clients, std::vector<Egg> &eggs,
+            int &nextEggId, Protocol &protocol);
+
+        static int ticksFor(const std::string &cmd);
+        static const IncantationReq &requirement(int level);
+
+        void handleAiCmd(Client &client, const std::string &line);
+        std::vector<int> checkIncantation(Player &player);
+        void endIncantation(Player &player, const std::vector<int> &participants);
+
+    private:
+        std::string _forward(Player &player);
+        std::string _right(Player &player);
+        std::string _left(Player &player);
+        std::string _take(Player &player, const std::string &obj);
+        std::string _set(Player &player, const std::string &obj);
+        std::string _look(Player &player);
+        void _broadcast(Player &sender, const std::string &msg);
+        std::string _eject(Player &player);
+        std::string _fork(Player &player);
+        std::string _tileContent(int x, int y);
+        void _notifyGuiResource(const Player &player, const std::string &code,
+            Resource resource);
+
+        std::vector<Player> &_players;
+        Map &_map;
+        std::vector<Client> &_clients;
+        std::vector<Egg> &_eggs;
+        int &_nextEggId;
+        Protocol &_protocol;
+};

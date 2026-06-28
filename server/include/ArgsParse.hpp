@@ -11,5 +11,11 @@
 #include <stdexcept>
 #include <iostream>
 
-Config parseArgs(int argc, char **argv);
-int VerifConfig(const Config &config);
+class ArgsParser {
+    public:
+        static Config parse(int argc, char **argv);
+        static bool verify(const Config &config);
+
+    private:
+        static void printHelp();
+};
