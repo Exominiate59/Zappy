@@ -13,8 +13,8 @@ Le projet est composé de **trois binaires** indépendants qui communiquent en T
 
 ```
                  ┌──────────────┐
-        TCP      │  zappy_server │      TCP
-   ┌────────────▶│  (le monde)   │◀────────────┐
+        TCP      │  zappy_server│      TCP
+   ┌────────────▶│  (le monde)  │◀────────────┐
    │             └──────────────┘              │
    │                    ▲                      │
    │ "GRAPHIC"          │ "team1", "team2"...  │
