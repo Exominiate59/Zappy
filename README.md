@@ -1,7 +1,5 @@
 # Zappy
 
-> *A tribute to Zaphod Beeblebrox.*
-
 Jeu réseau où plusieurs équipes s'affrontent sur une carte torique remplie de
 ressources. **La première équipe à élever 6 joueurs au niveau maximum (8) gagne.**
 
