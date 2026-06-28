@@ -236,7 +236,11 @@ void CommandHandler::handleAiCmd(Client &client, const std::string &line)
     if (line == "Inventory") {
         _protocol.sendInventory(client.fd(), *player);
     } else if (line == "Connect_nbr") {
-        _protocol.sendConnectNbr(client.fd(), *player);
+        int available = 0;
+        for (const auto &egg : _eggs)
+            if (egg.hatched() && egg.teamName() == player->teamName())
+                available++;
+        _protocol.sendConnectNbr(client.fd(), available);
     } else if (line == "Forward") {
         Protocol::sendRaw(client.fd(), _forward(*player));
         _protocol.broadcastPpo(*player);
@@ -310,12 +314,12 @@ void CommandHandler::endIncantation(Player &player,
                 if (success)
                     Protocol::sendRaw(other.fd(), "Current level: "
                         + std::to_string(player.level() + 1) + "\n");
+                else
+                    Protocol::sendRaw(other.fd(), "ko\n");
                 break;
             }
-    if (!success) {
-        Protocol::sendRaw(player.fd(), "ko\n");
+    if (!success)
         return;
-    }
     const IncantationReq &req = requirement(player.level());
     Tile &tile = _map.getTile(player.x(), player.y());
     for (Resource resource : Resources::all())
