@@ -37,7 +37,7 @@ static void handleTileClick(GameState &state, Camera &camera,
     sf::RenderWindow &window, sf::Vector2i pixel)
 {
     const sf::Vector2f world = camera.mapPixelToWorld(window, pixel);
-    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float mapW = Layout::mapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width();
     const float tileH = static_cast<float>(window.getSize().y) / state.height();
     const int tx = static_cast<int>(world.x / tileW);
@@ -90,7 +90,7 @@ static void gameLoop(sf::RenderWindow &window, Network &net)
     sf::Clock clock;
     sf::Clock timerClock;
     Camera camera(window);
-    (void)font.openFromFile(FONT_PATH);
+    (void)font.openFromFile(Layout::FONT_PATH);
     Map map;
     Eggs eggs;
     PlayerRenderer players(font);

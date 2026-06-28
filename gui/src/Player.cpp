@@ -31,7 +31,7 @@ void PlayerRenderer::draw(sf::RenderWindow &window, const GameState &state) cons
     if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float mapW = Layout::mapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width();
     const float tileH = static_cast<float>(window.getSize().y) / state.height();
     const float radius = std::min(tileW, tileH) / 4.f;
@@ -96,7 +96,7 @@ void PlayerRenderer::drawCountBadges(sf::RenderWindow &window, const GameState &
     if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float mapW = Layout::mapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width();
     const float tileH = static_cast<float>(window.getSize().y) / state.height();
 
@@ -132,7 +132,7 @@ void PlayerRenderer::drawLevels(sf::RenderWindow &window, const GameState &state
     if (state.width() == 0 || state.height() == 0)
         return;
 
-    const float mapW = getMapWidth(static_cast<float>(window.getSize().x));
+    const float mapW = Layout::mapWidth(static_cast<float>(window.getSize().x));
     const float tileW = mapW / state.width();
     const float tileH = static_cast<float>(window.getSize().y) / state.height();
 
