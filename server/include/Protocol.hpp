@@ -28,11 +28,12 @@ class Protocol {
         void sendAiHandshake(int fd);
 
         void sendBct(int fd, int x, int y);
+        void sendPnw(int fd, const Player &player);
         void sendPpo(int fd, const Player &player);
         void sendPlv(int fd, const Player &player);
         void sendPin(int fd, const Player &player);
         void sendInventory(int fd, const Player &player);
-        void sendConnectNbr(int fd, const Player &player);
+        void sendConnectNbr(int fd, int count);
 
         void broadcastBct(int x, int y);
         void broadcastPdi(int playerId);
