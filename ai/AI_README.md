@@ -111,7 +111,7 @@ Connexion réseau et boucle d'événements.
 | `_handle_message(msg)` | Dispatch des messages serveur (voir table) |
 | `_spawn_child()` | Lance un processus enfant (Fork) avec `ZAPPY_GEN` incrémenté |
 | `_think()` | Watchdog d'incantation puis `brain.tick()` |
-| `run()` | Boucle `select` (timeout 0.05 s) tant que vivant |
+| `run()` | Boucle `select` (timeout 0.05 s) ; s'arrête proprement si le serveur ferme la connexion (réception vide ou erreur d'envoi) |
 
 **Dispatch des messages :**
 
