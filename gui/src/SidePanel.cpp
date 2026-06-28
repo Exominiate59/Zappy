@@ -43,8 +43,8 @@ void SidePanel::draw(sf::RenderWindow &window, const GameState &state,
 {
     const float winW = static_cast<float>(window.getSize().x);
     const float winH = static_cast<float>(window.getSize().y);
-    const float panelW = getSidePanelWidth(winW);
-    const float panelX = getPanelX(winW);
+    const float panelW = Layout::sidePanelWidth(winW);
+    const float panelX = Layout::panelX(winW);
     const float x = panelX + 10.f;
     const float w = panelW - 20.f;
 

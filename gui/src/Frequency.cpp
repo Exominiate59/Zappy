@@ -17,7 +17,7 @@ Frequency::Frequency(const sf::Font &font)
 void Frequency::draw(sf::RenderWindow &window, const GameState &state) const
 {
     const float winW = static_cast<float>(window.getSize().x);
-    const float panelX = getPanelX(winW);
+    const float panelX = Layout::panelX(winW);
 
     std::ostringstream ss;
     ss << "f: " << state.timeUnit();
