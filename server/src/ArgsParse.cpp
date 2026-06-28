@@ -49,6 +49,7 @@ Config ArgsParser::parse(int argc, char **argv)
                 while (i + 1 < argc && argv[i + 1][0] != '-') {
                     std::string tName = argv[++i];
                     if (tName.empty()) throw std::invalid_argument("Team name cannot be empty");
+                    if (tName == "GRAPHIC") throw std::invalid_argument("'GRAPHIC' is reserved");
                     if (config.hasTeam(tName))
                         throw std::invalid_argument("Duplicate team name: " + tName);
                     config.addTeam(tName);
